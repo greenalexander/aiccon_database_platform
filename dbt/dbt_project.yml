@@ -3,7 +3,7 @@ version: "1.0.0"
 profile: aiccon            # which entry in profiles.yml to use
 
 model-paths: ["models"]
-seed-paths: ["seeds"]
+seed-paths: ["seeds", "../processing/mappings"]
 macro-paths: ["macros"]
 test-paths: ["tests"]
 analysis-paths: ["analyses"]
@@ -30,3 +30,22 @@ models:
 seeds:
   aiccon:
     +schema: staging
+    # dbt infers each seed column's type from the CSV. Code columns are
+    # declared as strings so that codes like "01" keep their leading zero
+    # and TRUE/FALSE/partial is not half-read as a boolean.
+    nuts_istat:
+      +column_types:
+        istat_code: string
+        nuts_code: string
+        region_code: string
+    nace_labels:
+      +column_types:
+        nace_code: string
+        parent_code: string
+        social_economy_relevant: string
+    legal_form_map:
+      +column_types:
+        source_code: string
+    domain_sources:
+      +column_types:
+        source_id: string

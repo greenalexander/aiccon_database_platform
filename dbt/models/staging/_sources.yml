@@ -1,0 +1,13 @@
+sources:
+  - name: raw
+    description: >
+      Processed parquet files from GCS, loaded unchanged by
+      database/load_raw.py. Read by staging models only.
+    schema: aiccon_raw   # must match bigquery.raw_dataset in settings.yaml
+    tables:
+      - name: raw_labour
+        description: Latest processed labour parquet (processed/labour/).
+      - name: raw_social_economy
+        description: Latest processed social-economy parquet (processed/social_economy/).
+      - name: load_log
+        description: One row per raw load, appended by database/load_raw.py.

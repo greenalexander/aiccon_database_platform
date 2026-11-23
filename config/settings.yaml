@@ -19,7 +19,8 @@ bigquery:
   # Set BQ_PROJECT and BQ_DATASET in .env
   # Table names within the dataset follow the pattern: fact_{domain}, dim_{dimension}
   location: "us-central1"                    # must match the region of your GCS bucket
-
+  raw_dataset: "aiccon_raw"                  # written by database/load_raw.py, read by dbt
+  
 # ── Active domains ────────────────────────────────────────────────────────────
 # Set enabled: false to skip a domain during pipeline runs
 domains:
