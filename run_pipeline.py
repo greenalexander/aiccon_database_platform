@@ -222,29 +222,41 @@ def run_process(domains: list[str] | None, config: dict) -> dict:
 
 def run_database(domains: list[str] | None, config: dict) -> dict:
     """
-    Run the database build stage via database/build_db.py.
+    Run the database stage.
 
-    Reads processed parquet from GCS and loads into BigQuery.
-    No API calls or processing. Usually the fastest stage.
+    During the dbt transition this does two independent things:
+      1. database/build_db.py rebuilds aiccon_data (the current tables);
+      2. database/load_raw.py loads the processed parquets into the raw
+         dataset that dbt reads.
+    A failure in one does not stop the other; either marks the stage as failed.
     """
     from database.build_db import build_database
+    from database.load_raw import load_raw
 
     started_at = datetime.now(timezone.utc)
+    result: dict = {"status": "complete", "started_at": started_at.isoformat()}
+
     try:
-        results = build_database(domains=domains, config=config)
-        failed = [d for d, r in results.items() if r["status"] == "error"]
-        return {
-            "status":     "error" if failed else "complete",
-            "started_at": started_at.isoformat(),
-            "results":    results,
-        }
+        build = build_database(domains=domains, config=config)
+        result["results"] = build
+        if any(r["status"] == "error" for r in build.values()):
+            result["status"] = "error"
     except Exception as e:
         logger.error(f"Database build failed: {e}", exc_info=True)
-        return {
-            "status":     "error",
-            "started_at": started_at.isoformat(),
-            "error":      str(e),
-        }
+        result["status"] = "error"
+        result["error"] = str(e)
+
+    try:
+        raw = load_raw(domains=domains, config=config)
+        result["raw_load"] = raw
+        if any(r["status"] == "error" for r in raw.values()):
+            result["status"] = "error"
+    except Exception as e:
+        logger.error(f"Raw load failed: {e}", exc_info=True)
+        result["status"] = "error"
+        result["raw_load_error"] = str(e)
+
+    return result
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
@@ -405,4 +417,4 @@ if __name__ == "__main__":
     domains = [args.domain] if args.domain else None
 
     success = run_pipeline(stages=stages, domains=domains, config=config)
-    sys.exit(0 if success else 1)
+    sys.exit(0 if success else 1)

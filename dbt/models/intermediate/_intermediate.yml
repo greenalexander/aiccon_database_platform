@@ -1,0 +1,77 @@
+models:
+  - name: int_labour
+    description: >
+      In-scope labour observations with harmonised breakdown codes,
+      is_total flags per breakdown and an is_headline flag.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns:
+              - dataset_code
+              - nuts_code
+              - period_code
+              - indicator_code
+              - unit
+              - gender
+              - age_group
+              - education
+              - citizenship
+              - adjustment
+              - unemployment_duration
+              - nace_code
+
+    columns:
+      # A source code with no row in breakdown_codes leaves the harmonised
+      # code NULL. The `where` limits each test to rows that have a source
+      # code, so datasets without that breakdown are not counted.
+      - name: gender
+        data_tests:
+          - not_null: {config: {where: "gender_source is not null"}}
+      - name: age_group
+        data_tests:
+          - not_null: {config: {where: "age_group_source is not null"}}
+      - name: education
+        data_tests:
+          - not_null: {config: {where: "education_source is not null"}}
+      - name: citizenship
+        data_tests:
+          - not_null: {config: {where: "citizenship_source is not null"}}
+      - name: adjustment
+        data_tests:
+          - not_null: {config: {where: "adjustment_source is not null"}}
+      - name: unemployment_duration
+        data_tests:
+          - not_null: {config: {where: "unemployment_duration_source is not null"}}
+      - name: indicator_in_seed
+        description: False when indicator_code has no row in indicators.csv.
+        data_tests:
+          - accepted_values:
+              arguments: {values: [true], quote: false}
+      - name: period_in_calendar
+        description: False when the period is missing from dim_time.
+        data_tests:
+          - accepted_values:
+              arguments: {values: [true], quote: false}
+      - name: source_in_seed
+        description: >
+          False when provider and dataset_code have no row in
+          domain_sources.csv (through stg_domain_sources).
+        data_tests:
+          - accepted_values:
+              arguments: {values: [true], quote: false}
+      - name: nace_in_seed
+        description: >
+          False when nace_code is not NULL and has no row in
+          nace_labels.csv. Rows without NACE count as found.
+        data_tests:
+          - accepted_values:
+              arguments: {values: [true], quote: false}
+
+  - name: int_breakdown_labels
+    description: >
+      Labels for each harmonised breakdown code, one row per breakdown and
+      code. Used by the marts to label fact rows without duplicating them.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [breakdown, code]

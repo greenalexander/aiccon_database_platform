@@ -1,0 +1,104 @@
+models:
+  - name: fact_labour
+    description: >
+      One row per in-scope labour observation from ISTAT and Eurostat, at
+      every frequency and territorial level, with harmonised breakdown codes.
+      Joins to dim_source on dataset_code, dim_indicator on indicator_code,
+      dim_time on period_code and dim_geography on nuts_code. Rates must
+      not be summed or averaged across breakdowns; use is_headline for the
+      single headline figure per dataset, territory and period.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns:
+              - dataset_code
+              - nuts_code
+              - period_code
+              - indicator_code
+              - unit
+              - gender
+              - age_group
+              - education
+              - citizenship
+              - adjustment
+              - unemployment_duration
+              - nace_code
+
+    columns:
+      - name: dataset_code
+        description: Dataset code as the provider writes it; key to dim_source.
+        data_tests: [not_null]
+      - name: provider
+        description: istat or eurostat.
+        data_tests: [not_null]
+      - name: indicator_code
+        description: Key to dim_indicator.
+        data_tests: [not_null]
+      - name: unit
+        data_tests: [not_null]
+      - name: period_code
+        description: Period as the source writes it (2023, 2023-Q2, 2023-04); key to dim_time.
+        data_tests: [not_null]
+      - name: nuts_code
+        description: Key to dim_geography.
+        data_tests: [not_null]
+      - name: nace_code
+        description: NACE Rev. 2 code; NULL for datasets without an activity breakdown.
+      - name: is_headline
+        description: >
+          True for the one row per dataset, territory and period with every
+          breakdown at its total and the indicator's headline age band.
+        data_tests: [not_null]
+      - name: value
+        data_tests: [not_null]
+      - name: extracted_at
+        description: When the observation was extracted from the provider's API.
+        data_tests: [not_null]
+
+  - name: mart_labour
+    description: >
+      fact_labour with labels and attributes from dim_indicator, dim_time,
+      dim_geography, dim_source, nace_labels and breakdown_codes. Same rows
+      as fact_labour. Rates must not be summed or averaged across
+      breakdowns; filter on is_headline, or on the is_total_* flags, first.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns:
+              - dataset_code
+              - nuts_code
+              - period_code
+              - indicator_code
+              - unit
+              - gender
+              - age_group
+              - education
+              - citizenship
+              - adjustment
+              - unemployment_duration
+              - nace_code
+
+  - name: mart_labour_rates_regional
+    description: >
+      ISTAT annual headline employment, unemployment, inactivity and NEET
+      rates for Italy at every territorial level, by gender. One row per
+      territory, year, indicator and gender. NUTS2 and NUTS3 from 2018;
+      NEET to NUTS2 only.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [nuts_code, year, indicator_code, gender]
+    columns:
+      - name: gender
+        description: T (total), M or F. Filter on T for the overall rate.
+        data_tests:
+          - accepted_values:
+              arguments: {values: ['T', 'M', 'F']}
+      - name: indicator_code
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['employment_rate', 'unemployment_rate',
+                         'inactivity_rate', 'neet_rate']
+      - name: value
+        data_tests: [not_null]

@@ -1,0 +1,45 @@
+models:
+  - name: stg_labour
+    description: >
+      raw_labour renamed, typed and cleaned. One row per raw row; rows
+      outside the platform's geographic scope carry an out_of_scope_reason.
+    columns:
+      - name: provider
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['istat', 'eurostat']
+      - name: dataset_code
+        data_tests: [not_null]
+      - name: indicator_code
+        data_tests: [not_null]
+      - name: year
+        data_tests: [not_null]
+      - name: period_label
+        data_tests: [not_null]
+      - name: frequency
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['A', 'Q', 'M']
+      - name: extracted_at
+        data_tests: [not_null]
+      - name: out_of_scope_reason
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['no_territory', 'extra_regio', 'foreign_subnational']
+
+  - name: stg_nuts_istat
+    description: One row per NUTS code in the ISTAT crosswalk.
+    columns:
+      - name: nuts_code
+        data_tests: [unique, not_null]
+
+  - name: stg_domain_sources
+    description: One row per dataset in domain_sources.csv, keyed on dataset_code.
+    columns:
+      - name: dataset_code
+        data_tests: [unique, not_null]

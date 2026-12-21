@@ -1,8 +1,8 @@
 # .github/workflows/pipeline.yml
 #
-# Runs the aiccon-data pipeline (ingest -> process -> database) and then the
-# integrity checks. Triggered monthly on a schedule, or manually from the
-# Actions tab with a choice of stage and domain.
+# Runs the aiccon-data pipeline (ingest -> process -> database), builds the
+# dbt models, and then runs the integrity checks. Triggered monthly on a
+# schedule, or manually from the Actions tab with a choice of stage and domain.
 
 name: Monthly pipeline
 
@@ -101,16 +101,38 @@ jobs:
           echo "Running: python run_pipeline.py ${args[*]}"
           python run_pipeline.py "${args[@]}"
 
-      - name: Check dbt connection
-        # Temporary: proves dbt authenticates in Actions with the federated
-        # credentials. Replaced by "Build dbt models" once models exist.
-        # Runs when the stage includes the database, even if the pipeline
-        # step failed, unless the run was cancelled.
+      - name: Build dbt models
+        id: dbt
+        # Builds every seed, model and test into aiccon_staging and
+        # aiccon_marts, whatever the domain input: dimensions are shared and a
+        # full build takes minutes. A failing error-severity test fails this
+        # step and skips the models downstream of it, which keep last month's
+        # contents. Runs when the stage includes the database, even if the
+        # pipeline step failed, unless the run was cancelled.
         if: ${{ !cancelled() && steps.pipeline.outcome != 'skipped' && ((inputs.stage || 'all') == 'all' || inputs.stage == 'database') }}
         working-directory: dbt
         env:
           DBT_PROFILES_DIR: ${{ github.workspace }}/dbt
-        run: dbt debug --target prod
+        run: dbt build --target prod
+
+      - name: Summarise dbt run
+        # Turns dbt/target/run_results.json into a table on the run's summary
+        # page. Runs whenever the build step ran, including when it failed.
+        if: ${{ !cancelled() && steps.dbt.outcome != 'skipped' }}
+        run: python .github/scripts/dbt_summary.py dbt/target/run_results.json
+
+      - name: Keep dbt artefacts
+        # The full results and dbt's own log, for a failure the summary does
+        # not explain. Downloadable from the run's page for 7 days.
+        if: ${{ !cancelled() && steps.dbt.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: dbt-artefacts
+          path: |
+            dbt/target/run_results.json
+            dbt/logs/dbt.log
+          retention-days: 7
+          if-no-files-found: ignore
 
       - name: Run integrity checks
         # Run even if the pipeline step failed, but not if the run was
