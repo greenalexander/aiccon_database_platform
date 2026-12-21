@@ -81,7 +81,7 @@ models:
       - name: extracted_at
         description: >
           Warns when a dataset's latest extraction is more than 45 days old
-          (carried over from test_integrity.py), for example when one
+          (as the retired test_integrity.py did), for example when one
           dataset's ingestion keeps failing while the others succeed.
         data_tests:
           - recent_by_group:

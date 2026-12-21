@@ -93,12 +93,10 @@ def load_config(
     # Resolve GCP config from environment and merge into config dict
     gcs_bucket = os.getenv("GCS_BUCKET", "")
     bq_project = os.getenv("BQ_PROJECT", "")
-    bq_dataset = os.getenv("BQ_DATASET", "")
 
     missing = [k for k, v in {
         "GCS_BUCKET": gcs_bucket,
         "BQ_PROJECT": bq_project,
-        "BQ_DATASET": bq_dataset,
     }.items() if not v]
 
     if missing:
@@ -109,7 +107,6 @@ def load_config(
 
     config["gcs"]["bucket"] = gcs_bucket
     config["bigquery"]["project"] = bq_project
-    config["bigquery"]["dataset"] = bq_dataset
 
     return config
 

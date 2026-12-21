@@ -1,8 +1,9 @@
 # .github/workflows/pipeline.yml
 #
-# Runs the aiccon-data pipeline (ingest -> process -> database), builds the
-# dbt models, and then runs the integrity checks. Triggered monthly on a
-# schedule, or manually from the Actions tab with a choice of stage and domain.
+# Runs the aiccon-data pipeline (ingest -> process -> database), builds and
+# tests the dbt models, and then writes the monthly digest. Triggered monthly
+# on a schedule, or manually from the Actions tab with a choice of stage and
+# domain.
 
 name: Monthly pipeline
 
@@ -25,10 +26,6 @@ on:
         type: choice
         options: [all, social_economy, labour]
         default: all
-      run_integrity_checks:
-        description: "Run the integrity checks afterwards"
-        type: boolean
-        default: true
       write_digest:
         description: "Write this month's digest (overwrites it if it exists)"
         type: boolean
@@ -58,7 +55,6 @@ jobs:
     env:
       GCS_BUCKET: ${{ vars.GCS_BUCKET }}
       BQ_PROJECT: ${{ vars.BQ_PROJECT }}
-      BQ_DATASET: ${{ vars.BQ_DATASET }}
       PYTHONUNBUFFERED: "1"   # print log lines immediately, in order
 
     steps:
@@ -134,21 +130,11 @@ jobs:
           retention-days: 7
           if-no-files-found: ignore
 
-      - name: Run integrity checks
-        # Run even if the pipeline step failed, but not if the run was
-        # cancelled or never reached the pipeline step (e.g. failed login).
-        if: ${{ !cancelled() && steps.pipeline.outcome != 'skipped' && (github.event_name == 'schedule' || inputs.run_integrity_checks) }}
-        env:
-          DOMAIN: ${{ inputs.domain || 'all' }}
-        run: |
-          args=()
-          if [ "$DOMAIN" != "all" ]; then args+=(--domain "$DOMAIN"); fi
-          python -m database.tests.test_integrity "${args[@]}"
-
       - name: Write monthly digest
         id: digest
-        # Same rule as the integrity checks: run even if earlier steps failed,
-        # because stale or missing datasets are what the digest reports.
+        # Runs even if earlier steps failed, but not if the run was cancelled
+        # or never reached the pipeline step (e.g. failed login), because
+        # stale or missing datasets are what the digest reports.
         if: ${{ !cancelled() && steps.pipeline.outcome != 'skipped' && (github.event_name == 'schedule' || inputs.write_digest) }}
         env:
           # Step-level, so only this step's process can see the key.

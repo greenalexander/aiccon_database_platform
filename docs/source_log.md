@@ -128,7 +128,7 @@ Update frequency: annual publication, usually Q2 of the following year.
 [ ] Run python run_pipeline.py
 [ ] Check terminal output for ERROR lines
 [ ] Open pipeline_log.json and verify all stages show "complete"
-[ ] Run python -m database.tests.test_integrity
+[ ] Check the dbt build on the run's Summary page (heading "dbt build")
 [ ] Update "Last fetched" dates in this file for all datasets that ran
 [ ] Note any new warnings, changed dataset codes, or API errors
 [ ] Check ISTAT esploradati.istat.it for new RFL release dates (usually mid-month)

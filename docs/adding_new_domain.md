@@ -29,17 +29,17 @@ In `processing/pipeline.py`, add a `process_welfare()` method.
 - Use the `NutsMapper` to clean geography.
 - Save the result as `processed/fact_welfare.parquet`.
 
-### 5. Update the Database Schema
-- Fact Table: Add `database/schema/fact_welfare.sql`.
-- View: Add a join in `database/schema/views.sql` to create `v_welfare_comprehensive`.
-- Build Script: Add the new SQL files to `database/build_db.py`.
+### 5. Add the domain to dbt
+- Source: add `raw_welfare` to `dbt/models/staging/_sources.yml`. `database/load_raw.py` loads every enabled domain into `aiccon_raw.raw_<domain>`, so it needs no change.
+- Models: `stg_welfare` in `dbt/models/staging/`, `int_welfare` in `dbt/models/intermediate/`, and a fact table and marts in `dbt/models/marts/welfare/`, following the labour and social-economy models.
 
 ### 6. Update pipeline scripts
 - domain_sources.csv, nace_labels.csv
 - processing/pipeline.py
 - run_pipeline.py
 
-### 7. Update integrity test for new domain
+### 7. Add dbt tests for the new domain
+Blocking tests (grain, seed and calendar flags, row floor, value bounds) go on the intermediate view, so that a failure keeps the fact table's previous contents. Recency is a warning.
 
 ### 8. Update docs
 - Data_dictionary, decisions, source_log

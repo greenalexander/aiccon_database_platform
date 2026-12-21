@@ -16,27 +16,33 @@ Single entry point for the full aiccon-data pipeline.
            GCS: aiccon-data/processed/{domain}/. This is the step that
            uses the mapping tables in processing/mappings/.
 
-  database Reads the processed parquet files from GCS and loads them into
-           BigQuery: creates dimension and fact tables, resolves surrogate
-           keys. This is the step that populates the tables PowerBI and
-           the NL query app connect to.
+  database Loads each domain's latest processed parquet from GCS into its
+           raw table in BigQuery (aiccon_raw.raw_{domain}), unchanged, via
+           database/load_raw.py. Everything after that is dbt: "dbt build"
+           turns the raw tables into aiccon_staging and aiccon_marts. In
+           GitHub Actions dbt is the next workflow step ("Build dbt
+           models"); locally it is a separate command, run from dbt/:
+               uv run dbt build                  (dev_staging, dev_marts)
+               uv run dbt build --target prod    (aiccon_staging, aiccon_marts)
 
 ── When to run each stage ────────────────────────────────────────────────────
 
-  Monthly update (normal case — run this once a month):
+  Monthly update (normal case: GitHub Actions runs it on the 1st):
       python run_pipeline.py
-      Runs all three stages for all enabled domains.
+      Runs all three stages for all enabled domains; then dbt build.
 
   After fixing a mapping table (e.g. adding rows to nuts_istat.csv)
   without needing new data from the APIs:
       python run_pipeline.py --stage process
       python run_pipeline.py --stage database
       Reuses the existing raw parquet files in GCS. No API calls made.
+      Then dbt build, which also reloads the mapping tables as seeds.
 
-  After fixing a bug in a merge script without changing mappings or data:
-      python run_pipeline.py --stage database
-      Just reloads BigQuery from existing processed parquet in GCS.
-      Takes seconds rather than minutes.
+  After fixing a bug in a merge script:
+      The same two commands, then dbt build.
+
+  After changing only a dbt model, seed or test:
+      dbt build alone. The raw tables are already current.
 
   When building and testing a new domain (e.g. immigration):
       python run_pipeline.py --domain immigration
@@ -64,11 +70,12 @@ Single entry point for the full aiccon-data pipeline.
   4. Run the individual script directly for maximum detail:
          python -m ingestion.api_sources.social_economy.istat
          python -m processing.integrate.merge_social_economy
-         python -m database.build_db --domain social_economy
-         python -m database.tests.test_integrity
+         python -m database.load_raw --domain social_economy
 
-  5. After every run, check the data itself:
-         python -m database.tests.test_integrity
+  5. After every run, check the data itself: dbt build runs the tests. In
+     GitHub Actions the result is on the run's Summary page ("dbt build");
+     failing rows are in aiccon_dbt_test__audit (dev_dbt_test__audit for
+     local builds), one table per test.
 
 ── Adding a new domain ───────────────────────────────────────────────────────
 
@@ -81,11 +88,12 @@ Single entry point for the full aiccon-data pipeline.
       ingestion/api_sources/{domain}/istat.py     ← new fetcher
       processing/integrate/merge_{domain}.py      ← new merge script
       processing/pipeline.py                      ← add to DOMAIN_PROCESSORS
-      database/build_db.py                        ← add to DOMAIN_LOADERS
-      database/schema/fact_tables.sql             ← fill in stub table
-      database/tests/test_integrity.py            ← fill in stub check
       config/settings.yaml                        ← set enabled: true
       processing/mappings/domain_sources.csv      ← add source rows
+      dbt/models/staging/_sources.yml             ← add raw_{domain}
+      dbt/models/                                 ← staging, intermediate and
+                                                    mart models, with tests
+  database/load_raw.py needs no change: it loads every enabled domain.
 """
 
 from __future__ import annotations
@@ -188,7 +196,8 @@ def run_ingest(domains: list[str] | None, config: dict) -> dict:
 
     # Any failed loader makes the stage an error, so the run exits with code 1.
     # The processing stage still runs and falls back to the previous month's
-    # raw file for the failed dataset; the integrity checks flag it as stale.
+    # raw file for the failed dataset. dbt's recency warning on extraction
+    # dates flags it once its data are more than 45 days old.
     any_error = any(
         r["status"] == "error" for loader_results in results.values() for r in loader_results
     )
@@ -222,39 +231,27 @@ def run_process(domains: list[str] | None, config: dict) -> dict:
 
 def run_database(domains: list[str] | None, config: dict) -> dict:
     """
-    Run the database stage.
+    Run the database stage: database/load_raw.py loads each domain's latest
+    processed parquet into its raw table in aiccon_raw, which dbt reads.
 
-    During the dbt transition this does two independent things:
-      1. database/build_db.py rebuilds aiccon_data (the current tables);
-      2. database/load_raw.py loads the processed parquets into the raw
-         dataset that dbt reads.
-    A failure in one does not stop the other; either marks the stage as failed.
+    dbt itself is not run from here: it is the next step in GitHub Actions
+    and a separate command locally (see the module docstring). A failed
+    domain does not stop the others, but marks the stage as failed.
     """
-    from database.build_db import build_database
     from database.load_raw import load_raw
 
     started_at = datetime.now(timezone.utc)
     result: dict = {"status": "complete", "started_at": started_at.isoformat()}
 
     try:
-        build = build_database(domains=domains, config=config)
-        result["results"] = build
-        if any(r["status"] == "error" for r in build.values()):
-            result["status"] = "error"
-    except Exception as e:
-        logger.error(f"Database build failed: {e}", exc_info=True)
-        result["status"] = "error"
-        result["error"] = str(e)
-
-    try:
         raw = load_raw(domains=domains, config=config)
-        result["raw_load"] = raw
+        result["results"] = raw
         if any(r["status"] == "error" for r in raw.values()):
             result["status"] = "error"
     except Exception as e:
         logger.error(f"Raw load failed: {e}", exc_info=True)
         result["status"] = "error"
-        result["raw_load_error"] = str(e)
+        result["error"] = str(e)
 
     return result
 
@@ -382,7 +379,7 @@ def parse_args() -> argparse.Namespace:
             "  python run_pipeline.py                           # full monthly run\n"
             "  python run_pipeline.py --stage ingest            # fetch from APIs only\n"
             "  python run_pipeline.py --stage process           # re-process existing raw files\n"
-            "  python run_pipeline.py --stage database          # reload BigQuery only\n"
+            "  python run_pipeline.py --stage database          # reload the raw tables only\n"
             "  python run_pipeline.py --domain social_economy   # one domain, all stages\n"
             "  python run_pipeline.py --stage process --domain social_economy"
         ),

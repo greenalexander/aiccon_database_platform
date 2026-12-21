@@ -335,7 +335,8 @@ def resolve_priority(df: pd.DataFrame) -> pd.DataFrame:
     out of the de-duplication. Otherwise every unmatched territory shares the
     same empty code, and all but one of them are discarded as "duplicates":
     this is how 48 provinces were collapsed into one in October 2026. They
-    are passed through unchanged so build_db.py reports how many there are.
+    are passed through unchanged, so they stay countable: stg_labour labels
+    them out of scope ('no_territory').
     """
     no_geo = df["nuts_code"].isna() | (df["nuts_code"].astype(str).str.strip() == "")
     if no_geo.any():

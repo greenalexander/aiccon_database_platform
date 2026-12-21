@@ -14,8 +14,8 @@ BigQuery load job reading the GCS file directly:
 Each successful load appends one row to <raw_dataset>.load_log, so dbt can
 tell when each domain was last loaded and from which file.
 
-During the dbt transition this runs alongside database/build_db.py, which
-still maintains aiccon_data. See docs/decisions.md (2026-11-16).
+This is the pipeline's only write to BigQuery: dbt builds everything from
+the raw tables onwards. See docs/decisions.md (2026-11-16).
 
 Usage:
     python -m database.load_raw
