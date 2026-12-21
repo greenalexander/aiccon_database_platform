@@ -1,7 +1,6 @@
 # aiccon-data configuration
-# GCS paths are relative to the bucket root — set GCS_BUCKET, BQ_PROJECT,
-# and BQ_DATASET in .env. The prefix below is the top-level folder inside
-# the bucket.
+# GCS paths are relative to the bucket root. Set GCS_BUCKET and BQ_PROJECT
+# in .env. The prefix below is the top-level folder inside the bucket.
 
 # ── Google Cloud Storage layout ───────────────────────────────────────────────
 gcs:
@@ -16,8 +15,8 @@ gcs:
 
 # ── BigQuery ──────────────────────────────────────────────────────────────────
 bigquery:
-  # Set BQ_PROJECT and BQ_DATASET in .env
-  # Table names within the dataset follow the pattern: fact_{domain}, dim_{dimension}
+  # Set BQ_PROJECT in .env. Only the raw dataset is configured here: dbt
+  # writes aiccon_staging and aiccon_marts (see dbt/profiles.yml).
   location: "us-central1"                    # must match the region of your GCS bucket
   raw_dataset: "aiccon_raw"                  # written by database/load_raw.py, read by dbt
   

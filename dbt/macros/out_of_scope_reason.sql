@@ -2,13 +2,12 @@
 
 {#-
     Why a row falls outside the platform's geographic scope, or NULL when
-    it is in scope. Reproduces database/build_db.py's _filter_geography:
+    it is in scope. Reproduces _filter_geography in the retired build_db.py:
     keep Italian codes at every level and two-letter (national) codes for
     other countries; drop rows the merge could not map to a territory,
     Extra-Regio codes, and sub-national codes of other countries.
 
-    Used by every staging model, so that both domains apply the same rule
-    (and the parity tests against aiccon_data keep holding).
+    Used by every staging model, so that both domains apply the same rule.
 -#}
 
     case

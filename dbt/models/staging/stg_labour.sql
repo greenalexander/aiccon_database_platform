@@ -3,8 +3,8 @@
 -- of being removed. Filtering happens in the intermediate layer.
 --
 -- The reasons come from the out_of_scope_reason macro, shared with
--- stg_social_economy, which reproduces database/build_db.py's
--- _filter_geography exactly.
+-- stg_social_economy, which reproduces _filter_geography in the retired
+-- database/build_db.py exactly.
 
 with source as (
 

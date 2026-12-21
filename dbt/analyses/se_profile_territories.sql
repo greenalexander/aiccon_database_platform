@@ -1,6 +1,6 @@
 -- Profiling raw_social_economy (dbt refactor, step 3). One row per
 -- dataset, scope and code length. Scope reproduces the geography filter of
--- build_db.py (and stg_labour): no territory, Extra-Regio, a foreign
+-- the retired build_db.py (and stg_labour): no territory, Extra-Regio, a foreign
 -- sub-national code (all three out of scope), Italy at any level, or a
 -- foreign country. For Italian codes, those missing from the crosswalk
 -- (stg_nuts_istat), which would fail territory_in_seed.
