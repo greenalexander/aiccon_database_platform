@@ -1,0 +1,49 @@
+breakdown,provider,source_code,code,label_it,label_en,is_total,age_from,age_to,notes
+gender,eurostat,T,T,Totale,Total,true,,,
+gender,eurostat,M,M,Maschi,Males,false,,,
+gender,eurostat,F,F,Femmine,Females,false,,,
+gender,istat,total,T,Totale,Total,true,,,
+gender,istat,male,M,Maschi,Males,false,,,
+gender,istat,female,F,Femmine,Females,false,,,
+citizenship,eurostat,TOTAL,TOTAL,Totale,Total,true,,,
+citizenship,eurostat,NAT,NAT,Italiani o nazionali,Nationals,false,,,
+citizenship,eurostat,FOR,FOR,Stranieri,Foreign citizens,false,,,
+citizenship,istat,TOTAL,TOTAL,Totale,Total,true,,,
+citizenship,istat,ITL,NAT,Italiani o nazionali,Nationals,false,,,"ISTAT CL_CITTADINANZA: ITL Italian, FRG foreign"
+citizenship,istat,FRG,FOR,Stranieri,Foreign citizens,false,,,"ISTAT CL_CITTADINANZA: ITL Italian, FRG foreign"
+education,eurostat,TOTAL,TOTAL,Totale,Total,true,,,
+education,eurostat,ED0-2,ED0-2,Fino alla licenza media,"Less than primary, primary and lower secondary (ISCED 0-2)",false,,,
+education,eurostat,ED3_4,ED3_4,Diploma secondario superiore e post-secondario,Upper secondary and post-secondary non-tertiary (ISCED 3-4),false,,,
+education,eurostat,ED5-8,ED5-8,Titolo terziario,Tertiary (ISCED 5-8),false,,,
+education,istat,99,TOTAL,Totale,Total,true,,,
+education,istat,13,ED0-2,Fino alla licenza media,"Less than primary, primary and lower secondary (ISCED 0-2)",false,,,"ISTAT CL_TITOLO_STUDIO; matched to ISCED group by description, not an official concordance"
+education,istat,7,ED3_4,Diploma secondario superiore e post-secondario,Upper secondary and post-secondary non-tertiary (ISCED 3-4),false,,,"ISTAT CL_TITOLO_STUDIO; matched to ISCED group by description, not an official concordance"
+education,istat,11,ED5-8,Titolo terziario,Tertiary (ISCED 5-8),false,,,"ISTAT CL_TITOLO_STUDIO; matched to ISCED group by description, not an official concordance"
+adjustment,istat,N,NSA,Dati grezzi,Not seasonally or calendar adjusted,true,,,ISTAT CL_CORREZ N = raw data. The only variant present; flagged as total so it counts as the default.
+unemployment_duration,istat,TOTAL,TOTAL,Totale,Total,true,,,
+age_group,eurostat,Y15-24,Y15-24,15-24 anni,15 to 24 years,false,15,24,
+age_group,eurostat,Y15-64,Y15-64,15-64 anni,15 to 64 years,false,15,64,
+age_group,eurostat,Y15-74,Y15-74,15-74 anni,15 to 74 years,false,15,74,
+age_group,eurostat,Y20-64,Y20-64,20-64 anni,20 to 64 years,false,20,64,
+age_group,eurostat,Y25-54,Y25-54,25-54 anni,25 to 54 years,false,25,54,
+age_group,eurostat,Y25-64,Y25-64,25-64 anni,25 to 64 years,false,25,64,
+age_group,eurostat,Y55-64,Y55-64,55-64 anni,55 to 64 years,false,55,64,
+age_group,eurostat,Y_GE15,Y_GE15,15 anni e oltre,15 years or over,false,15,,Bands nest and overlap: no age band is a total. Headline bands are set per indicator in indicators.csv.
+age_group,istat,Y15-24,Y15-24,15-24 anni,15 to 24 years,false,15,24,
+age_group,istat,Y15-29,Y15-29,15-29 anni,15 to 29 years,false,15,29,
+age_group,istat,Y15-34,Y15-34,15-34 anni,15 to 34 years,false,15,34,
+age_group,istat,Y15-64,Y15-64,15-64 anni,15 to 64 years,false,15,64,
+age_group,istat,Y15-74,Y15-74,15-74 anni,15 to 74 years,false,15,74,
+age_group,istat,Y15-89,Y15-89,15-89 anni,15 to 89 years,false,15,89,
+age_group,istat,Y18-29,Y18-29,18-29 anni,18 to 29 years,false,18,29,
+age_group,istat,Y20-64,Y20-64,20-64 anni,20 to 64 years,false,20,64,
+age_group,istat,Y25-34,Y25-34,25-34 anni,25 to 34 years,false,25,34,
+age_group,istat,Y35-44,Y35-44,35-44 anni,35 to 44 years,false,35,44,
+age_group,istat,Y35-49,Y35-49,35-49 anni,35 to 49 years,false,35,49,
+age_group,istat,Y45-54,Y45-54,45-54 anni,45 to 54 years,false,45,54,
+age_group,istat,Y50-64,Y50-64,50-64 anni,50 to 64 years,false,50,64,
+age_group,istat,Y50-74,Y50-74,50-74 anni,50 to 74 years,false,50,74,
+age_group,istat,Y50-89,Y50-89,50-89 anni,50 to 89 years,false,50,89,
+age_group,istat,Y55-64,Y55-64,55-64 anni,55 to 64 years,false,55,64,
+age_group,istat,Y55-74,Y55-74,55-74 anni,55 to 74 years,false,55,74,
+age_group,istat,Y_GE15,Y_GE15,15 anni e oltre,15 years or over,false,15,,Bands nest and overlap: no age band is a total. Headline bands are set per indicator in indicators.csv.

@@ -31,3 +31,15 @@ models:
           - accepted_values:
               arguments:
                 values: ['no_territory', 'extra_regio', 'foreign_subnational']
+
+  - name: stg_nuts_istat
+    description: One row per NUTS code in the ISTAT crosswalk.
+    columns:
+      - name: nuts_code
+        data_tests: [unique, not_null]
+
+  - name: stg_domain_sources
+    description: One row per dataset in domain_sources.csv, keyed on dataset_code.
+    columns:
+      - name: dataset_code
+        data_tests: [unique, not_null]

@@ -10,6 +10,10 @@ analysis-paths: ["analyses"]
 target-path: "target"      # compiled SQL and run artefacts (not committed)
 clean-targets: ["target", "dbt_packages", "logs"]
 
+vars:
+  time_spine_start_year: 1990
+  time_spine_end_year: 2035
+
 flags:
   send_anonymous_usage_stats: false
 
@@ -49,3 +53,14 @@ seeds:
     domain_sources:
       +column_types:
         source_id: string
+    indicators:
+      +column_types:
+        indicator_code: string
+        headline_age_group: string
+    breakdown_codes:
+      +column_types:
+        source_code: string
+        code: string
+        is_total: bool
+        age_from: int64
+        age_to: int64
