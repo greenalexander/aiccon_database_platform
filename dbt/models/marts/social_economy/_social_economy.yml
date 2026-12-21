@@ -1,0 +1,134 @@
+models:
+  - name: fact_social_economy
+    description: >
+      One row per in-scope social-economy observation: Eurostat employment
+      (nama_10r_3empers) and local units (sbs_r_nuts2021), national for
+      every country and at every level for Italy, and the ISTAT volunteering
+      and association surveys for Italy. Annual. Joins to dim_source on
+      dataset_code, dim_indicator on indicator_code, dim_time on
+      period_code and dim_geography on nuts_code. The ISTAT rows are
+      affected by the merge issue (decisions.md, 2026-11-02): several
+      indicators per dataset were collapsed into one, so their values and
+      units cannot be relied on. lfsa_egan22d is in fact_labour only.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns:
+              - dataset_code
+              - nuts_code
+              - period_code
+              - indicator_code
+              - unit
+              - nace_code
+              - gender
+              - age_group
+              - education
+              - volunteering_form
+              - activity_type
+              - years_active
+              - labour_status
+              - household_size
+              - econ_resources
+              - org_sector
+              - org_type
+              - motivation
+              - personal_impact
+              - multi_membership
+
+    columns:
+      - name: dataset_code
+        description: Dataset code as the provider writes it; key to dim_source.
+        data_tests: [not_null]
+      - name: provider
+        description: istat or eurostat.
+        data_tests: [not_null]
+      - name: indicator_code
+        description: Key to dim_indicator.
+        data_tests: [not_null]
+      - name: unit
+        data_tests: [not_null]
+      - name: period_code
+        description: The year as a string; key to dim_time (annual rows).
+        data_tests: [not_null]
+      - name: nuts_code
+        description: Key to dim_geography.
+        data_tests: [not_null]
+      - name: nace_code
+        description: >
+          NACE Rev. 2 code (O-U for employment, divisions for local units);
+          NULL for the ISTAT surveys.
+      - name: gender
+        description: Harmonised as in fact_labour (T, M, F); NULL when the dataset has no sex breakdown.
+      - name: age_group
+        description: Harmonised as in fact_labour; no age band is a total.
+      - name: education
+        description: Harmonised as in fact_labour (ISCED groups, TOTAL).
+      - name: value
+        data_tests: [not_null]
+      - name: extracted_at
+        description: When the observation was extracted from the provider's API.
+        data_tests: [not_null]
+
+  - name: mart_se_employment_eu
+    description: >
+      Employment in NACE O-U by country and year, thousands of persons,
+      Eurostat nama_10r_3empers for every country including Italy. National
+      figures only; 2021 to 2024. One row per country and year.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [country_code, year]
+      # About 90% of 109 rows (21 December 2026). Nothing is built from
+      # this mart, so a failure flags the run but cannot keep last month's
+      # table: the blocking tests are on int_social_economy.
+      - min_row_count:
+          arguments:
+            min_rows: 98
+    columns:
+      - name: country_code
+        data_tests:
+          - not_null
+          - contains_values:
+              arguments: {values: ['IT']}
+      - name: country_name_en
+        data_tests: [not_null]
+      - name: is_eu27
+        data_tests: [not_null]
+      - name: nace_code
+        data_tests:
+          - accepted_values:
+              arguments: {values: ['O-U']}
+      - name: year
+        data_tests: [not_null]
+      - name: value
+        data_tests: [not_null]
+
+  - name: mart_se_local_units_regional
+    description: >
+      Local units in Italy by NACE division (P85, Q86, Q87, Q88, S96), at
+      national, NUTS1 and NUTS2 level, Eurostat sbs_r_nuts2021, 2021 to
+      2023. One row per territory, year and division. No total across
+      divisions; never sum across territorial levels.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [nuts_code, year, nace_code]
+      # About 90% of 405 rows (21 December 2026).
+      - min_row_count:
+          arguments:
+            min_rows: 365
+    columns:
+      - name: nuts_level
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments: {values: [0, 1, 2], quote: false}
+      - name: nace_code
+        data_tests:
+          - contains_values:
+              arguments:
+                values: ['P85', 'Q86', 'Q87', 'Q88', 'S96']
+      - name: year
+        data_tests: [not_null]
+      - name: value
+        data_tests: [not_null]

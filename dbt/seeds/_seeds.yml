@@ -9,3 +9,19 @@ seeds:
     columns:
       - name: nace_code
         data_tests: [unique, not_null]
+
+  - name: countries
+    description: >
+      Countries other than Italy that appear in the facts (national
+      figures), under Eurostat's codes (EL for Greece), plus Italy for
+      is_eu27. English names as Eurostat writes them; Italian names ours.
+      A new country in the facts fails territory_in_seed until it has a row.
+    columns:
+      - name: country_code
+        data_tests: [unique, not_null]
+      - name: name_it
+        data_tests: [not_null]
+      - name: name_en
+        data_tests: [not_null]
+      - name: is_eu27
+        data_tests: [not_null]

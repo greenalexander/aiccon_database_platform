@@ -54,6 +54,11 @@ joined as (
         cal.period_code is not null                     as period_in_calendar,
         src.dataset_code is not null                    as source_in_seed,
         (s.nace_code is null or nace.nace_code is not null) as nace_in_seed,
+        -- Italian codes must be in the crosswalk, others in the countries
+        -- seed; dim_geography is built from those two and nothing else.
+        if(starts_with(s.nuts_code, 'IT'),
+           xw.nuts_code is not null,
+           ctry.country_code is not null)               as territory_in_seed,
         s.value,
         s.extracted_at
 
@@ -74,6 +79,10 @@ joined as (
         and src.provider     = s.provider
     left join {{ ref('nace_labels') }} as nace
         on nace.nace_code = s.nace_code
+    left join {{ ref('stg_nuts_istat') }} as xw
+        on xw.nuts_code = s.nuts_code
+    left join {{ ref('countries') }} as ctry
+        on ctry.country_code = s.nuts_code
 
 )
 

@@ -14,14 +14,19 @@ models:
                 values: ['A', 'Q', 'M']
 
   - name: dim_geography
-    description: One row per territory, keyed on nuts_code.
+    description: >
+      One row per territory, keyed on nuts_code: the ISTAT crosswalk
+      (nuts_istat) and the other countries (countries seed).
     columns:
       - name: nuts_code
         data_tests: [unique, not_null]
       - name: geo_source
         data_tests:
           - accepted_values:
-              arguments: {values: ['nuts_istat', 'derived']}
+              arguments: {values: ['nuts_istat', 'country_seed']}
+      - name: is_eu27
+        description: Member of the EU since February 2020 (27 countries).
+        data_tests: [not_null]
 
   - name: dim_indicator
     description: One row per indicator, keyed on indicator_code.

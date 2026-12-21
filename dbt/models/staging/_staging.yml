@@ -32,6 +32,32 @@ models:
               arguments:
                 values: ['no_territory', 'extra_regio', 'foreign_subnational']
 
+  - name: stg_social_economy
+    description: >
+      raw_social_economy renamed, typed and cleaned. One row per raw row;
+      rows outside the platform's geographic scope carry an
+      out_of_scope_reason. Every dataset is annual.
+    columns:
+      - name: provider
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['istat', 'eurostat']
+      - name: dataset_code
+        data_tests: [not_null]
+      - name: indicator_code
+        data_tests: [not_null]
+      - name: year
+        data_tests: [not_null]
+      - name: extracted_at
+        data_tests: [not_null]
+      - name: out_of_scope_reason
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['no_territory', 'extra_regio', 'foreign_subnational']
+
   - name: stg_nuts_istat
     description: One row per NUTS code in the ISTAT crosswalk.
     columns:

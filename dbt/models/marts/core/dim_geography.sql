@@ -1,51 +1,61 @@
--- One row per territory: every NUTS code in the ISTAT crosswalk, plus any
--- code found in the facts but not in the crosswalk (national figures for
--- other countries, with names to come from a country seed). A derived
--- Italian code would mean the crosswalk is incomplete:
--- tests/assert_no_derived_italian_territory.sql then fails the build.
+-- One row per territory: every NUTS code in the ISTAT crosswalk, and every
+-- other country in the countries seed (national figures, under Eurostat's
+-- codes). Built from reference data only, not from the facts, so that a
+-- failing test in one domain does not stop this table, and with it the
+-- other domain's marts, from being rebuilt.
+--
+-- Every fact territory must be here: territory_in_seed, tested on
+-- int_labour and int_social_economy, fails the build for an Italian code
+-- missing from the crosswalk or a foreign code missing from the seed.
+-- is_eu27 comes from the seed for every row, Italian ones included.
 
 with crosswalk as (
 
     select
         nuts_code,
         nuts_level,
-        'IT'          as country_code,
+        'IT'                    as country_code,
         nuts_name_it,
         nuts_name_en,
         region_code,
         region_name,
         macro_area,
         is_aggregate,
-        'nuts_istat'  as geo_source
+        'nuts_istat'            as geo_source
     from {{ ref('stg_nuts_istat') }}
 
 ),
 
-fact_codes as (
+countries as (
 
-    select distinct nuts_code from {{ ref('int_labour') }}
+    select
+        country_code            as nuts_code,
+        cast(0 as int64)        as nuts_level,
+        country_code,
+        name_it                 as nuts_name_it,
+        name_en                 as nuts_name_en,
+        cast(null as string)    as region_code,
+        cast(null as string)    as region_name,
+        cast(null as string)    as macro_area,
+        false                   as is_aggregate,
+        'country_seed'          as geo_source
+    from {{ ref('countries') }}
+    where country_code != 'IT'
 
 ),
 
-derived as (
+territories as (
 
-    select
-        f.nuts_code,
-        if(length(f.nuts_code) = 2, 0, null) as nuts_level,
-        left(f.nuts_code, 2)                 as country_code,
-        cast(null as string)                 as nuts_name_it,
-        cast(null as string)                 as nuts_name_en,
-        cast(null as string)                 as region_code,
-        cast(null as string)                 as region_name,
-        cast(null as string)                 as macro_area,
-        false                                as is_aggregate,
-        'derived'                            as geo_source
-    from fact_codes as f
-    left join crosswalk as c using (nuts_code)
-    where c.nuts_code is null
+    select * from crosswalk
+    union all
+    select * from countries
 
 )
 
-select * from crosswalk
-union all
-select * from derived
+select
+    t.*,
+    c.is_eu27
+
+from territories as t
+left join {{ ref('countries') }} as c
+    on c.country_code = t.country_code
