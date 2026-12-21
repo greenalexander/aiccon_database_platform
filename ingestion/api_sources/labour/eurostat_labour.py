@@ -119,10 +119,12 @@ SEX_CODES = ["T", "M", "F"]
 # Age bands for datasets that include age
 AGE_CODES_LFS = ["Y15-24", "Y15-64", "Y15-74", "Y20-64", "Y25-74", "TOTAL"]
 
-# Time range
-TIME_START = 2021
-TIME_END   = 2026   # update when new releases land
-TIME_RANGE = [str(y) for y in range(TIME_START, TIME_END + 1)]
+# Time range: every year from TIME_START to the latest Eurostat has
+# published (the sinceTimePeriod parameter of the Statistics API), so new
+# years are picked up without editing the code. It goes in the filters dict
+# and is sent as a query parameter like them.
+TIME_START   = 2021
+SINCE_PERIOD = [str(TIME_START)]
 
 # ── Geography filter ──────────────────────────────────────────────────────────
 # Italy NUTS2 region codes (21 regions + autonomous provinces).
@@ -440,7 +442,7 @@ def fetch_national_employment_by_nace(session, config: dict) -> pd.DataFrame:
             "unit": ["THS_PER"],
             "sex":  SEX_CODES,
             "age":  ["Y_GE15", "Y15-24", "Y15-64", "Y20-64", "Y25-64", "TOTAL"],
-            "time": TIME_RANGE,
+            "sinceTimePeriod": SINCE_PERIOD,
         },
         paginate_dim="nace_r2",
         groups=NACE_BY_SECTION,
@@ -499,7 +501,7 @@ def fetch_unemployment_rate_by_education(session, config: dict) -> pd.DataFrame:
             "unit":    ["PC"],
             "sex":     SEX_CODES,
             "age":     AGE_CODES_LFS,
-            "time":    TIME_RANGE,
+            "sinceTimePeriod": SINCE_PERIOD,
         },
         paginate_on="isced11",
     )
@@ -561,7 +563,7 @@ def fetch_unemployment_rate_by_citizenship(session, config: dict) -> pd.DataFram
             "unit":    ["PC"],
             "sex":     SEX_CODES,
             "age":     AGE_CODES_LFS,
-            "time":    TIME_RANGE,
+            "sinceTimePeriod": SINCE_PERIOD,
         },
         paginate_on="citizen",
     )
@@ -634,7 +636,7 @@ def fetch_employment_rate_by_education_citizenship(session, config: dict) -> pd.
             "unit":    ["PC"],
             "sex":     SEX_CODES,
             # age intentionally omitted — API returns total age aggregate
-            "time":    TIME_RANGE,
+            "sinceTimePeriod": SINCE_PERIOD,
         },
         paginate_on="isced11",
     )

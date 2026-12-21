@@ -7,8 +7,9 @@
 -- Expected on 21 December 2026: fact_labour and mart_labour 416,948;
 -- mart_labour_rates_regional 10,410; fact_social_economy 2,804 (1,374
 -- Eurostat); mart_se_employment_eu 109; mart_se_local_units_regional 405;
--- dim_geography 33 country_seed rows; no mart_labour row without a
--- territory name.
+-- dim_geography 35 country_seed rows (33, plus ME and UA from the
+-- extraction of 21 December afternoon); no mart_labour row without a
+-- territory name. Row counts change with every new extraction.
 
 select 1 as position, 'fact_labour' as check_name, count(*) as n
 from {{ ref('fact_labour') }}
