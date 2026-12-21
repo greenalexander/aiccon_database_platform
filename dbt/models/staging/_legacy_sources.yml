@@ -1,0 +1,25 @@
+# Temporary. The tables that database/build_db.py still maintains in
+# aiccon_data, read only by the parity test
+# (tests/assert_fact_labour_matches_legacy.sql). Deleted at switch-over,
+# with the test, in the commit that retires the integrity checks.
+#
+# dbt reads source definitions only from folders in model-paths, hence
+# this folder, although no staging model reads these tables.
+
+sources:
+  - name: legacy
+    description: >
+      aiccon_data, the star schema built by database/build_db.py, with
+      integer surrogate keys. Maintained in parallel with the dbt marts
+      until switch-over (decisions.md, 2026-11-16).
+    schema: aiccon_data
+    tables:
+      - name: fact_labour
+        description: >
+          Labour facts keyed on geo_key, time_key, source_key and
+          indicator_key. time_key always points at the annual row of
+          dim_time; the actual period is in period_label.
+      - name: dim_geography
+        description: geo_key to nuts_code.
+      - name: dim_indicator
+        description: indicator_key to indicator_code.
