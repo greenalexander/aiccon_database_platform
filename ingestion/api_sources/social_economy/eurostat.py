@@ -44,6 +44,12 @@ EUROSTAT_BASE = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/
 SOCIAL_ECONOMY_NACE_AGG = ["O-U"]
 SOCIAL_ECONOMY_NACE_NAGG = ["P85", "Q86","Q87","Q88", "S94", "S96"]
 
+# First year fetched. Each request asks for every year from this one to the
+# latest Eurostat has published (the sinceTimePeriod parameter of the
+# Statistics API), so new years are picked up without editing the code.
+# It goes in the filters dict and is sent as a query parameter like them.
+SINCE_PERIOD = ["2021"]
+
 # We want data for all EU/EEA countries plus UK (for historical comparison)
 # Empty string means "all available" in the Eurostat API
 ALL_GEOS = ""
@@ -254,7 +260,7 @@ def fetch_regional_employment(session, config: dict) -> pd.DataFrame:
         base_filters={
             "nace_r2": SOCIAL_ECONOMY_NACE_AGG,  # paginate on this dimension
             "unit": ["THS"],              # thousands of persons
-            "time": ["2021", "2022", "2023", "2024"],
+            "sinceTimePeriod": SINCE_PERIOD,
             "wstatus": ["EMP"],             # MANDATORY: EMP = Employed persons
         },
         paginate_on="nace_r2",
@@ -292,7 +298,7 @@ def fetch_national_employment(session, config: dict) -> pd.DataFrame:
         base_filters={
             "nace_r2": SOCIAL_ECONOMY_NACE_NAGG,  # paginate on this dimension
             "unit": ["THS_PER"],              # thousands of persons
-            "time": ["2021", "2022", "2023", "2024"],
+            "sinceTimePeriod": SINCE_PERIOD,
         },
         paginate_on="nace_r2",
     )
@@ -331,7 +337,7 @@ def fetch_enterprises_by_nace(session, config: dict) -> pd.DataFrame:
                 "freq": ["A"],                    # Annual frequency
                 "nace_r2": ["P85", "Q86", "Q87", "Q88", "S96"],            # Sections
                 "indic_sbs": ["LOC_NR"],           # Number of local units
-                "time": ["2021", "2022", "2023"]
+                "sinceTimePeriod": SINCE_PERIOD,
             },
         paginate_on="nace_r2",
     )
