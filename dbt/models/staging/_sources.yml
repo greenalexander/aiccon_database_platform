@@ -3,7 +3,10 @@ sources:
     description: >
       Processed parquet files from GCS, loaded unchanged by
       database/load_raw.py. Read by staging models only.
-    schema: aiccon_raw   # must match bigquery.raw_dataset in settings.yaml
+    # prod reads aiccon_raw (bigquery.raw_dataset in settings.yaml); every
+    # other target reads dev_raw, which the pipeline writes when run locally
+    # with AICCON_RAW_DATASET=dev_raw (see load_config() in base_loader.py).
+    schema: "{{ 'aiccon_raw' if target.name == 'prod' else 'dev_raw' }}"
     tables:
       - name: raw_labour
         description: Latest processed labour parquet (processed/labour/).

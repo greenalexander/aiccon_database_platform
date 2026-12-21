@@ -195,6 +195,13 @@ def parse_eurostat_response(data: dict, dataset_code: str) -> pd.DataFrame:
         logger.warning(f"{dataset_code}: API returned zero observations.")
         return pd.DataFrame()
 
+    # Observation flags (e = estimated, p = provisional, b = break in series,
+    # ...) are keyed by the same flat index as the values. Observations
+    # without a flag are absent from it.
+    status = data.get("status") or {}
+    if not isinstance(status, dict):
+        status = {}
+
     dim_names = list(dims.keys())
     dim_sizes = [len(dims[d]["category"]["index"]) for d in dim_names]
 
@@ -227,6 +234,7 @@ def parse_eurostat_response(data: dict, dataset_code: str) -> pd.DataFrame:
             if label and label != code:
                 row[f"{name}_label"] = label
         row["value"] = obs_value
+        row["obs_status"] = status.get(flat_idx_str)
         rows.append(row)
 
     df = pd.DataFrame(rows)

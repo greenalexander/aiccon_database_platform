@@ -108,6 +108,28 @@ def load_config(
     config["gcs"]["bucket"] = gcs_bucket
     config["bigquery"]["project"] = bq_project
 
+    # Optional test overrides. AICCON_GCS_PREFIX moves every GCS read and
+    # write (raw, processed, manifests, pipeline log, digest) under another
+    # top-level folder of the same bucket; AICCON_RAW_DATASET makes
+    # database/load_raw.py write another BigQuery dataset. Used to run the
+    # pipeline end to end without touching production, e.g. in PowerShell:
+    #     $env:AICCON_GCS_PREFIX  = "aiccon-data-test"
+    #     $env:AICCON_RAW_DATASET = "dev_raw"
+    # The variables last for that window only (Remove-Item Env:NAME clears
+    # them). dbt's dev target reads dev_raw (dbt/models/staging/_sources.yml).
+    overrides = {
+        "AICCON_GCS_PREFIX": ("gcs", "prefix"),
+        "AICCON_RAW_DATASET": ("bigquery", "raw_dataset"),
+    }
+    for var, (section, key) in overrides.items():
+        value = os.getenv(var, "").strip()
+        if value:
+            get_logger("base_loader").warning(
+                f"{var} is set: {section}.{key} = '{value}' "
+                f"instead of '{config[section][key]}' (test override)."
+            )
+            config[section][key] = value
+
     return config
 
 

@@ -52,7 +52,7 @@ Notes on the endpoint:
 
 Output:
     One parquet file per dataset written to:
-    {SHAREPOINT_ROOT}/aiccon-data/raw/labour/
+    GCS: aiccon-data/raw/labour/
 
 Run directly:
     python -m ingestion.api_sources.labour.istat_labour
@@ -174,8 +174,17 @@ def fetch_istat_csv(
         logger.warning(f"{dataflow_id}: empty response body.")
         return _empty_result(dataflow_id)
 
+    # Every column is read as text, so codes keep their exact form: no
+    # leading zero is lost to an integer type, and codes such as "NA" stay
+    # codes instead of becoming missing values. Only the value is converted
+    # below. An empty field is the only thing read as missing.
     try:
-        df = pd.read_csv(io.StringIO(response.text), low_memory=False)
+        df = pd.read_csv(
+            io.StringIO(response.text),
+            dtype=str,
+            keep_default_na=False,
+            na_values=[""],
+        )
     except Exception as e:
         logger.warning(f"{dataflow_id}: CSV parse error — {e}")
         return _empty_result(dataflow_id)
@@ -184,14 +193,15 @@ def fetch_istat_csv(
     df.columns = [c.strip().lower() for c in df.columns]
     df = df.rename(columns={k: v for k, v in RENAME_MAP.items() if k in df.columns})
 
-    # Coerce value column to numeric; drop unflagged missing observations
+    # Coerce value column to numeric; drop observations without a value
     if "value" in df.columns:
         df["value"] = pd.to_numeric(df["value"], errors="coerce")
         df = df.dropna(subset=["value"])
 
-    # Drop SDMX bookkeeping columns that carry no analytical content
-    drop_cols = [c for c in df.columns if c in {"obs_status", "obs_conf", "obs_pre_break", "dataflow"}]
-    df = df.drop(columns=drop_cols, errors="ignore")
+    # Every dimension and attribute ISTAT returns is kept, observation flags
+    # (obs_status, obs_conf, obs_pre_break) included: processing decides what
+    # to carry. Only the dataflow column goes, which repeats dataset_code.
+    df = df.drop(columns=["dataflow"], errors="ignore")
 
     logger.info(f"{dataflow_id}: {len(df):,} observations loaded.")
     # Tag every result, empty or not, so BaseLoader.run() can name a dataset
@@ -245,7 +255,9 @@ def fetch_labour_force_monthly(session) -> pd.DataFrame:
         start_period="2015",
     )
     if not df.empty:
-        # Drop seasonally-adjusted observations; keep raw data only.
+        # Drop seasonally-adjusted observations; keep raw data only. A choice
+        # of what to fetch, like the Eurostat unit filters, kept here on
+        # purpose (decided 21 December 2026). Every edition is kept.
         if "adjustment" in df.columns:
             df = df[df["adjustment"] == "N"]
         df.attrs["dataset_code"] = "150_873_DF_DCCV_FORZLVMENS1_1"
@@ -282,12 +294,8 @@ def fetch_neet_by_sex_age_region(session) -> pd.DataFrame:
         start_period="2018",
     )
     if not df.empty:
-        # Drop single-value bookkeeping dimensions that add no information.
-        drop_cols = [c for c in df.columns if c in {
-            "labprof_status_a", "euro_labour_status",
-            "edu_lev_highest", "role_in_household",
-        }]
-        df = df.drop(columns=drop_cols, errors="ignore")
+        # Every dimension is kept, including those with a single value
+        # (labour status, role in household): processing decides.
         df.attrs["dataset_code"] = "172_931_DF_DCCV_NEET1_11"
         df.attrs["description"]  = (
             "NEET rate (% aged 15–34), by sex, age band and region (NUTS2)"
@@ -317,11 +325,6 @@ def fetch_neet_by_sex_age_citizenship(session) -> pd.DataFrame:
         start_period="2018",
     )
     if not df.empty:
-        drop_cols = [c for c in df.columns if c in {
-            "labprof_status_a", "euro_labour_status",
-            "edu_lev_highest", "role_in_household",
-        }]
-        df = df.drop(columns=drop_cols, errors="ignore")
         df.attrs["dataset_code"]  = "172_931_DF_DCCV_NEET1_9"
         df.attrs["description"]   = (
             "NEET rate (% aged 15–34), by sex, age band and citizenship "
