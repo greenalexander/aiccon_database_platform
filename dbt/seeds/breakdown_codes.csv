@@ -1,61 +1,166 @@
-breakdown,provider,source_code,code,label_it,label_en,is_total,age_from,age_to,notes
-gender,eurostat,T,T,Totale,Total,true,,,
-gender,eurostat,M,M,Maschi,Males,false,,,
-gender,eurostat,F,F,Femmine,Females,false,,,
-gender,istat,total,T,Totale,Total,true,,,
-gender,istat,male,M,Maschi,Males,false,,,
-gender,istat,female,F,Femmine,Females,false,,,
-citizenship,eurostat,TOTAL,TOTAL,Totale,Total,true,,,
-citizenship,eurostat,NAT,NAT,Italiani o nazionali,Nationals,false,,,
-citizenship,eurostat,FOR,FOR,Stranieri,Foreign citizens,false,,,
-citizenship,istat,TOTAL,TOTAL,Totale,Total,true,,,
-citizenship,istat,ITL,NAT,Italiani o nazionali,Nationals,false,,,"ISTAT CL_CITTADINANZA: ITL Italian, FRG foreign"
-citizenship,istat,FRG,FOR,Stranieri,Foreign citizens,false,,,"ISTAT CL_CITTADINANZA: ITL Italian, FRG foreign"
-education,eurostat,TOTAL,TOTAL,Totale,Total,true,,,
-education,eurostat,ED0-2,ED0-2,Fino alla licenza media,"Less than primary, primary and lower secondary (ISCED 0-2)",false,,,
-education,eurostat,ED3_4,ED3_4,Diploma secondario superiore e post-secondario,Upper secondary and post-secondary non-tertiary (ISCED 3-4),false,,,
-education,eurostat,ED5-8,ED5-8,Titolo terziario,Tertiary (ISCED 5-8),false,,,
-education,istat,99,TOTAL,Totale,Total,true,,,
-education,istat,13,ED0-2,Fino alla licenza media,"Less than primary, primary and lower secondary (ISCED 0-2)",false,,,"ISTAT CL_TITOLO_STUDIO; matched to ISCED group by description, not an official concordance"
-education,istat,7,ED3_4,Diploma secondario superiore e post-secondario,Upper secondary and post-secondary non-tertiary (ISCED 3-4),false,,,"ISTAT CL_TITOLO_STUDIO; matched to ISCED group by description, not an official concordance"
-education,istat,11,ED5-8,Titolo terziario,Tertiary (ISCED 5-8),false,,,"ISTAT CL_TITOLO_STUDIO; matched to ISCED group by description, not an official concordance"
-adjustment,istat,N,NSA,Dati grezzi,Not seasonally or calendar adjusted,true,,,ISTAT CL_CORREZ N = raw data. The only variant present; flagged as total so it counts as the default.
-unemployment_duration,istat,TOTAL,TOTAL,Totale,Total,true,,,
-age_group,eurostat,Y15-24,Y15-24,15-24 anni,15 to 24 years,false,15,24,
-age_group,eurostat,Y15-64,Y15-64,15-64 anni,15 to 64 years,false,15,64,
-age_group,eurostat,Y15-74,Y15-74,15-74 anni,15 to 74 years,false,15,74,
-age_group,eurostat,Y20-64,Y20-64,20-64 anni,20 to 64 years,false,20,64,
-age_group,eurostat,Y25-54,Y25-54,25-54 anni,25 to 54 years,false,25,54,
-age_group,eurostat,Y25-64,Y25-64,25-64 anni,25 to 64 years,false,25,64,
-age_group,eurostat,Y55-64,Y55-64,55-64 anni,55 to 64 years,false,55,64,
-age_group,eurostat,Y_GE15,Y_GE15,15 anni e oltre,15 years or over,false,15,,Bands nest and overlap: no age band is a total. Headline bands are set per indicator in indicators.csv.
-age_group,istat,Y15-24,Y15-24,15-24 anni,15 to 24 years,false,15,24,
-age_group,istat,Y15-29,Y15-29,15-29 anni,15 to 29 years,false,15,29,
-age_group,istat,Y15-34,Y15-34,15-34 anni,15 to 34 years,false,15,34,
-age_group,istat,Y15-64,Y15-64,15-64 anni,15 to 64 years,false,15,64,
-age_group,istat,Y15-74,Y15-74,15-74 anni,15 to 74 years,false,15,74,
-age_group,istat,Y15-89,Y15-89,15-89 anni,15 to 89 years,false,15,89,
-age_group,istat,Y18-29,Y18-29,18-29 anni,18 to 29 years,false,18,29,
-age_group,istat,Y20-64,Y20-64,20-64 anni,20 to 64 years,false,20,64,
-age_group,istat,Y25-34,Y25-34,25-34 anni,25 to 34 years,false,25,34,
-age_group,istat,Y35-44,Y35-44,35-44 anni,35 to 44 years,false,35,44,
-age_group,istat,Y35-49,Y35-49,35-49 anni,35 to 49 years,false,35,49,
-age_group,istat,Y45-54,Y45-54,45-54 anni,45 to 54 years,false,45,54,
-age_group,istat,Y50-64,Y50-64,50-64 anni,50 to 64 years,false,50,64,
-age_group,istat,Y50-74,Y50-74,50-74 anni,50 to 74 years,false,50,74,
-age_group,istat,Y50-89,Y50-89,50-89 anni,50 to 89 years,false,50,89,
-age_group,istat,Y55-64,Y55-64,55-64 anni,55 to 64 years,false,55,64,
-age_group,istat,Y55-74,Y55-74,55-74 anni,55 to 74 years,false,55,74,
-age_group,istat,Y_GE15,Y_GE15,15 anni e oltre,15 years or over,false,15,,Bands nest and overlap: no age band is a total. Headline bands are set per indicator in indicators.csv.
-age_group,istat,Y14-17,Y14-17,14-17 anni,14 to 17 years,false,14,17,ISTAT social-economy surveys (AVQ associationism and volunteering)
-age_group,istat,Y14-24,Y14-24,14-24 anni,14 to 24 years,false,14,24,ISTAT social-economy surveys (AVQ associationism and volunteering)
-age_group,istat,Y18-19,Y18-19,18-19 anni,18 to 19 years,false,18,19,ISTAT social-economy surveys (AVQ associationism and volunteering)
-age_group,istat,Y20-24,Y20-24,20-24 anni,20 to 24 years,false,20,24,ISTAT social-economy surveys (AVQ associationism and volunteering)
-age_group,istat,Y25-44,Y25-44,25-44 anni,25 to 44 years,false,25,44,ISTAT social-economy surveys (AVQ associationism and volunteering)
-age_group,istat,Y45-64,Y45-64,45-64 anni,45 to 64 years,false,45,64,ISTAT social-economy surveys (AVQ associationism and volunteering)
-age_group,istat,Y55-59,Y55-59,55-59 anni,55 to 59 years,false,55,59,ISTAT social-economy surveys (AVQ associationism and volunteering)
-age_group,istat,Y60-64,Y60-64,60-64 anni,60 to 64 years,false,60,64,ISTAT social-economy surveys (AVQ associationism and volunteering)
-age_group,istat,Y65-74,Y65-74,65-74 anni,65 to 74 years,false,65,74,ISTAT social-economy surveys (AVQ associationism and volunteering)
-age_group,istat,Y_GE14,Y_GE14,14 anni e oltre,14 years or over,false,14,,ISTAT social-economy surveys (AVQ associationism and volunteering)
-age_group,istat,Y_GE65,Y_GE65,65 anni e oltre,65 years or over,false,65,,ISTAT social-economy surveys (AVQ associationism and volunteering)
-age_group,istat,Y_GE75,Y_GE75,75 anni e oltre,75 years or over,false,75,,ISTAT social-economy surveys (AVQ associationism and volunteering)
+breakdown,provider,source_code,code,label_it,label_en,is_total,age_from,age_to,parent_code,notes
+gender,eurostat,T,T,Totale,Total,true,,,,
+gender,eurostat,M,M,Maschi,Males,false,,,,
+gender,eurostat,F,F,Femmine,Females,false,,,,
+gender,istat,9,T,Totale,Total,true,,,,"ISTAT CL_SEXISTAT1 (1 males, 2 females, 9 total); codes kept as text since December 2026"
+gender,istat,1,M,Maschi,Males,false,,,,"ISTAT CL_SEXISTAT1 (1 males, 2 females, 9 total); codes kept as text since December 2026"
+gender,istat,2,F,Femmine,Females,false,,,,"ISTAT CL_SEXISTAT1 (1 males, 2 females, 9 total); codes kept as text since December 2026"
+citizenship,eurostat,TOTAL,TOTAL,Totale,Total,true,,,,
+citizenship,eurostat,NAT,NAT,Italiani o nazionali,Nationals,false,,,,
+citizenship,eurostat,FOR,FOR,Stranieri,Foreign citizens,false,,,,
+citizenship,istat,TOTAL,TOTAL,Totale,Total,true,,,,
+citizenship,istat,ITL,NAT,Italiani o nazionali,Nationals,false,,,,"ISTAT CL_CITTADINANZA: ITL Italian, FRG foreign"
+citizenship,istat,FRG,FOR,Stranieri,Foreign citizens,false,,,,"ISTAT CL_CITTADINANZA: ITL Italian, FRG foreign"
+education,eurostat,TOTAL,TOTAL,Totale,Total,true,,,,
+education,eurostat,ED0-2,ED0-2,Fino alla licenza media,"Less than primary, primary and lower secondary (ISCED 0-2)",false,,,,
+education,eurostat,ED3_4,ED3_4,Diploma secondario superiore e post-secondario,Upper secondary and post-secondary non-tertiary (ISCED 3-4),false,,,,
+education,eurostat,ED5-8,ED5-8,Titolo terziario,Tertiary (ISCED 5-8),false,,,,
+education,istat,99,TOTAL,Totale,Total,true,,,,
+education,istat,13,ED0-2,Fino alla licenza media,"Less than primary, primary and lower secondary (ISCED 0-2)",false,,,,"ISTAT CL_TITOLO_STUDIO; matched to ISCED group by description, not an official concordance"
+education,istat,7,ED3_4,Diploma secondario superiore e post-secondario,Upper secondary and post-secondary non-tertiary (ISCED 3-4),false,,,,"ISTAT CL_TITOLO_STUDIO; matched to ISCED group by description, not an official concordance"
+education,istat,11,ED5-8,Titolo terziario,Tertiary (ISCED 5-8),false,,,,"ISTAT CL_TITOLO_STUDIO; matched to ISCED group by description, not an official concordance"
+education,istat,3,ED0-1,"Licenza di scuola elementare, nessun titolo di studio","Primary school certificate, no educational degree (ISCED 0-1)",false,,,ED0-2,"ISTAT CL_TITOLO_STUDIO, AVQ_PERSONE_130 and VOLON1_4 only; nested in ED0-2; ISCED group by description, not an official concordance; harmonised code ours"
+education,istat,4,ED2,Licenza di scuola media,Lower secondary school certificate (ISCED 2),false,,,ED0-2,"ISTAT CL_TITOLO_STUDIO, AVQ_PERSONE_130 and VOLON1_4 only; nested in ED0-2; ISCED group by description, not an official concordance; harmonised code ours"
+adjustment,istat,N,NSA,Dati grezzi,Not seasonally or calendar adjusted,true,,,,ISTAT CL_CORREZ N = raw data. The only variant present; flagged as total so it counts as the default.
+unemployment_duration,istat,TOTAL,TOTAL,Totale,Total,true,,,,
+age_group,eurostat,Y15-24,Y15-24,15-24 anni,15 to 24 years,false,15,24,,
+age_group,eurostat,Y15-64,Y15-64,15-64 anni,15 to 64 years,false,15,64,,
+age_group,eurostat,Y15-74,Y15-74,15-74 anni,15 to 74 years,false,15,74,,
+age_group,eurostat,Y20-64,Y20-64,20-64 anni,20 to 64 years,false,20,64,,
+age_group,eurostat,Y25-54,Y25-54,25-54 anni,25 to 54 years,false,25,54,,
+age_group,eurostat,Y25-64,Y25-64,25-64 anni,25 to 64 years,false,25,64,,
+age_group,eurostat,Y55-64,Y55-64,55-64 anni,55 to 64 years,false,55,64,,
+age_group,eurostat,Y_GE15,Y_GE15,15 anni e oltre,15 years or over,false,15,,,Bands nest and overlap: no age band is a total. Headline bands are set per indicator in indicators.csv.
+age_group,istat,Y15-24,Y15-24,15-24 anni,15 to 24 years,false,15,24,,
+age_group,istat,Y15-29,Y15-29,15-29 anni,15 to 29 years,false,15,29,,
+age_group,istat,Y15-34,Y15-34,15-34 anni,15 to 34 years,false,15,34,,
+age_group,istat,Y15-64,Y15-64,15-64 anni,15 to 64 years,false,15,64,,
+age_group,istat,Y15-74,Y15-74,15-74 anni,15 to 74 years,false,15,74,,
+age_group,istat,Y15-89,Y15-89,15-89 anni,15 to 89 years,false,15,89,,
+age_group,istat,Y18-29,Y18-29,18-29 anni,18 to 29 years,false,18,29,,
+age_group,istat,Y20-64,Y20-64,20-64 anni,20 to 64 years,false,20,64,,
+age_group,istat,Y25-34,Y25-34,25-34 anni,25 to 34 years,false,25,34,,
+age_group,istat,Y35-44,Y35-44,35-44 anni,35 to 44 years,false,35,44,,
+age_group,istat,Y35-49,Y35-49,35-49 anni,35 to 49 years,false,35,49,,
+age_group,istat,Y45-54,Y45-54,45-54 anni,45 to 54 years,false,45,54,,
+age_group,istat,Y50-64,Y50-64,50-64 anni,50 to 64 years,false,50,64,,
+age_group,istat,Y50-74,Y50-74,50-74 anni,50 to 74 years,false,50,74,,
+age_group,istat,Y50-89,Y50-89,50-89 anni,50 to 89 years,false,50,89,,
+age_group,istat,Y55-64,Y55-64,55-64 anni,55 to 64 years,false,55,64,,
+age_group,istat,Y55-74,Y55-74,55-74 anni,55 to 74 years,false,55,74,,
+age_group,istat,Y_GE15,Y_GE15,15 anni e oltre,15 years or over,false,15,,,Bands nest and overlap: no age band is a total. Headline bands are set per indicator in indicators.csv.
+age_group,istat,Y14-17,Y14-17,14-17 anni,14 to 17 years,false,14,17,,ISTAT social-economy surveys (AVQ associationism and volunteering)
+age_group,istat,Y14-24,Y14-24,14-24 anni,14 to 24 years,false,14,24,,ISTAT social-economy surveys (AVQ associationism and volunteering)
+age_group,istat,Y18-19,Y18-19,18-19 anni,18 to 19 years,false,18,19,,ISTAT social-economy surveys (AVQ associationism and volunteering)
+age_group,istat,Y20-24,Y20-24,20-24 anni,20 to 24 years,false,20,24,,ISTAT social-economy surveys (AVQ associationism and volunteering)
+age_group,istat,Y25-44,Y25-44,25-44 anni,25 to 44 years,false,25,44,,ISTAT social-economy surveys (AVQ associationism and volunteering)
+age_group,istat,Y45-64,Y45-64,45-64 anni,45 to 64 years,false,45,64,,ISTAT social-economy surveys (AVQ associationism and volunteering)
+age_group,istat,Y55-59,Y55-59,55-59 anni,55 to 59 years,false,55,59,,ISTAT social-economy surveys (AVQ associationism and volunteering)
+age_group,istat,Y60-64,Y60-64,60-64 anni,60 to 64 years,false,60,64,,ISTAT social-economy surveys (AVQ associationism and volunteering)
+age_group,istat,Y65-74,Y65-74,65-74 anni,65 to 74 years,false,65,74,,ISTAT social-economy surveys (AVQ associationism and volunteering)
+age_group,istat,Y_GE14,Y_GE14,14 anni e oltre,14 years or over,false,14,,,ISTAT social-economy surveys (AVQ associationism and volunteering)
+age_group,istat,Y_GE65,Y_GE65,65 anni e oltre,65 years or over,false,65,,,ISTAT social-economy surveys (AVQ associationism and volunteering)
+age_group,istat,Y_GE75,Y_GE75,75 anni e oltre,75 years or over,false,75,,,ISTAT social-economy surveys (AVQ associationism and volunteering)
+labprof_status_a,istat,99,TOTAL,Totale,Total,true,,,,ISTAT CL_CONDIZIONE_PROF 99 (total): NEET flows only; must stay at the total (not carried to fact_labour)
+euro_labour_status,istat,TOT,TOTAL,Totale,Total,true,,,,ISTAT CL_CONDIZIONE_PROF_EU TOT (total): NEET flows only; must stay at the total (not carried to fact_labour)
+role_in_household,istat,TOT,TOTAL,Totale,Total,true,,,,ISTAT CL_RUOLO_FAM TOT (total): NEET flows only; must stay at the total (not carried to fact_labour)
+volunteering_form,istat,TOTAL,TOTAL,Totale,Total,true,,,,ISTAT CL_MODATTIV TOTAL (total)
+volunteering_form,istat,DIRVOL,DIRVOL,Volontariato non organizzato,Direct volunteering,false,,,,ISTAT CL_MODATTIV
+volunteering_form,istat,ORGVOL,ORGVOL,Volontariato organizzato,Organisation-based volunteering,false,,,,ISTAT CL_MODATTIV
+activity_type,istat,99,TOTAL,Totale,Total,true,,,,"ISTAT CL_PROFESSIONE 99 (total): the activity volunteers perform, classified as an occupation"
+activity_type,istat,101,101,Dirigenti e imprenditori,"Legislators, senior officials and managers",false,,,,ISTAT CL_PROFESSIONE
+activity_type,istat,102,102,Professioni intellettuali,Professionals,false,,,,ISTAT CL_PROFESSIONE
+activity_type,istat,103,103,Professioni tecniche,Technicians and associate professionals,false,,,,ISTAT CL_PROFESSIONE
+activity_type,istat,201,201,Impiegati,Clerks,false,,,,ISTAT CL_PROFESSIONE
+activity_type,istat,202,202,Vendita e servizi personali,Service workers and shop and market sales workers,false,,,,"ISTAT CL_PROFESSIONE; Italian label ""vendita e serv. personali"" in ISTAT"
+activity_type,istat,301,301,"Artigiani, operai specializzati, agricoltori",Skilled agricultural and fishery workers and craft and related trades workers,false,,,,ISTAT CL_PROFESSIONE
+activity_type,istat,302,302,Conduttori di impianti,Plant and machine operators and assemblers,false,,,,ISTAT CL_PROFESSIONE
+activity_type,istat,40,40,Personale non qualificato,Elementary occupations,false,,,,ISTAT CL_PROFESSIONE
+activity_type,istat,60,60,Attività gratuite non assimilabili a professioni retribuite,Unpaid activities not comparable to a paid occupation,false,,,,ISTAT CL_PROFESSIONE; English label ours; ISTAT: free activities not assimilable to a standard classification of occupation
+years_active,istat,TOTAL,TOTAL,Totale,Total,true,,,,ISTAT CL_DURATA TOTAL (total)
+years_active,istat,OCCAS,OCCAS,Occasionale,Occasional,false,,,,ISTAT CL_DURATA
+years_active,istat,Y_UN1,Y_UN1,Meno di 1 anno,Less than 1 year,false,,,,ISTAT CL_DURATA
+years_active,istat,Y1-2,Y1-2,1-2 anni,1-2 years,false,,,,ISTAT CL_DURATA
+years_active,istat,Y3-4,Y3-4,3-4 anni,3-4 years,false,,,,ISTAT CL_DURATA
+years_active,istat,Y5-9,Y5-9,5-9 anni,5-9 years,false,,,,ISTAT CL_DURATA
+years_active,istat,Y_GE10,Y_GE10,10 anni e più,10 years and over,false,,,,ISTAT CL_DURATA
+labour_status,istat,99,TOTAL,Totale,Total,true,,,,ISTAT CL_CONDIZIONE_DICH 99 (total): VOLON1_4 (LABOUR_PROFESS_STATUS_C)
+labour_status,istat,1,1,Occupato,Employed person,false,,,,ISTAT CL_CONDIZIONE_DICH
+labour_status,istat,11,11,Non occupato,Not employed,false,,,,ISTAT CL_CONDIZIONE_DICH
+labour_status,istat,12,12,In cerca di occupazione,Unemployed person,false,,,11,"ISTAT CL_CONDIZIONE_DICH; nesting inferred from the labels, checked by merge_profile_nesting"
+labour_status,istat,4,4,Casalinga-o,Housewife,false,,,11,"ISTAT CL_CONDIZIONE_DICH; nesting inferred from the labels, checked by merge_profile_nesting"
+labour_status,istat,5,5,Studente,Student,false,,,11,"ISTAT CL_CONDIZIONE_DICH; nesting inferred from the labels, checked by merge_profile_nesting"
+labour_status,istat,6,6,Ritirato-a dal lavoro,Retired,false,,,11,"ISTAT CL_CONDIZIONE_DICH; nesting inferred from the labels, checked by merge_profile_nesting"
+labour_status,istat,7,7,In altra condizione,Other condition,false,,,11,"ISTAT CL_CONDIZIONE_DICH; nesting inferred from the labels, checked by merge_profile_nesting"
+labour_status_b,istat,99,TOTAL,Totale,Total,true,,,,"ISTAT CL_CONDIZIONE_DICH 99 (total): AVQ_PERSONE_131 (LABOUR_PROFESS_STATUS_B), the same codelist as labour_status"
+labour_status_b,istat,1,1,Occupato,Employed person,false,,,,ISTAT CL_CONDIZIONE_DICH
+labour_status_b,istat,1A,1A,"Dirigenti, imprenditori, liberi professionisti","Executive, employer, professional",false,,,1,"ISTAT CL_CONDIZIONE_DICH; nesting inferred from the labels, checked by merge_profile_nesting"
+labour_status_b,istat,1B,1B,"Direttivo, quadro, impiegato","Middle management, white collar",false,,,1,"ISTAT CL_CONDIZIONE_DICH; nesting inferred from the labels, checked by merge_profile_nesting"
+labour_status_b,istat,1C,1C,"Operaio, apprendista","Blue collar, apprentice",false,,,1,"ISTAT CL_CONDIZIONE_DICH; nesting inferred from the labels, checked by merge_profile_nesting"
+labour_status_b,istat,1D,1D,"Lavoratore in proprio, coadiuvante familiare, co.co.co.","Self-employed, family worker, co.co.co.",false,,,1,"ISTAT CL_CONDIZIONE_DICH; nesting inferred from the labels, checked by merge_profile_nesting"
+labour_status_b,istat,2,2,Disoccupato alla ricerca di nuova occupazione,Unemployed person with work experience,false,,,,ISTAT CL_CONDIZIONE_DICH
+labour_status_b,istat,3,3,In cerca di prima occupazione,Unemployed person without work experience,false,,,,ISTAT CL_CONDIZIONE_DICH
+labour_status_b,istat,4,4,Casalinga-o,Housewife,false,,,,ISTAT CL_CONDIZIONE_DICH
+labour_status_b,istat,5,5,Studente,Student,false,,,,ISTAT CL_CONDIZIONE_DICH
+labour_status_b,istat,6,6,Ritirato-a dal lavoro,Retired,false,,,,ISTAT CL_CONDIZIONE_DICH
+labour_status_b,istat,7,7,In altra condizione,Other condition,false,,,,ISTAT CL_CONDIZIONE_DICH
+household_size,istat,TOT,TOTAL,Totale,Total,true,,,,ISTAT CL_NUMEROSITA TOT (total)
+household_size,istat,N1,N1,1 componente,1 member,false,,,,"ISTAT CL_NUMEROSITA; ""componente"" ours; ISTAT gives the number only"
+household_size,istat,N2,N2,2 componenti,2 members,false,,,,"ISTAT CL_NUMEROSITA; ""componenti"" ours; ISTAT gives the number only"
+household_size,istat,N3,N3,3 componenti,3 members,false,,,,"ISTAT CL_NUMEROSITA; ""componenti"" ours; ISTAT gives the number only"
+household_size,istat,N4,N4,4 componenti,4 members,false,,,,"ISTAT CL_NUMEROSITA; ""componenti"" ours; ISTAT gives the number only"
+household_size,istat,N5_GE,N5_GE,5 componenti e più,5 members or more,false,,,,"ISTAT CL_NUMEROSITA; ""componenti"" ours; ISTAT gives the number only"
+econ_resources,istat,ALL,TOTAL,Totale,Total,true,,,,ISTAT CL_GIUD_RISEC ALL (total)
+econ_resources,istat,1,1,Ottime,Very good,false,,,,ISTAT CL_GIUD_RISEC; household economic resources as judged by the respondent
+econ_resources,istat,2,2,Adeguate,Adequate,false,,,,ISTAT CL_GIUD_RISEC; household economic resources as judged by the respondent
+econ_resources,istat,3,3,Scarse,Scarce,false,,,,ISTAT CL_GIUD_RISEC; household economic resources as judged by the respondent
+econ_resources,istat,4,4,Assolutamente insufficienti,Absolutely insufficient,false,,,,ISTAT CL_GIUD_RISEC; household economic resources as judged by the respondent
+municipality_type,istat,2,2,Centro area metropolitana,"Metropolitan area, centre",false,,,,"ISTAT CL_ITTER107: municipality-type codes in REF_AREA of VOLON1_6 and AVQ_PERSONE_132, territory Italy; no total code, the total is the row without a type"
+municipality_type,istat,3,3,Periferia area metropolitana,"Metropolitan area, suburbs",false,,,,"ISTAT CL_ITTER107: municipality-type codes in REF_AREA of VOLON1_6 and AVQ_PERSONE_132, territory Italy; no total code, the total is the row without a type"
+municipality_type,istat,6,6,Fino a 2.000 abitanti,"Up to 2,000 inhabitants",false,,,,"ISTAT CL_ITTER107: municipality-type codes in REF_AREA of VOLON1_6 and AVQ_PERSONE_132, territory Italy; no total code, the total is the row without a type"
+municipality_type,istat,7,7,Da 2.001 a 10.000 abitanti,"2,001 to 10,000 inhabitants",false,,,,"ISTAT CL_ITTER107: municipality-type codes in REF_AREA of VOLON1_6 and AVQ_PERSONE_132, territory Italy; no total code, the total is the row without a type"
+municipality_type,istat,8,8,Da 10.001 a 50.000 abitanti,"10,001 to 50,000 inhabitants",false,,,,"ISTAT CL_ITTER107: municipality-type codes in REF_AREA of VOLON1_6 and AVQ_PERSONE_132, territory Italy; no total code, the total is the row without a type"
+municipality_type,istat,9,9,50.001 abitanti e più,"50,001 inhabitants and over",false,,,,"ISTAT CL_ITTER107: municipality-type codes in REF_AREA of VOLON1_6 and AVQ_PERSONE_132, territory Italy; no total code, the total is the row without a type"
+multi_membership,istat,9,TOTAL,Totale,Total,true,,,,ISTAT CL_SI_NO 9 (total): VOLON_ORG1 publishes the total only
+org_sector,istat,ALL,TOTAL,Totale,Total,true,,,,ISTAT CL_ICNPO ALL (total): main sector of the organisation (ICNPO)
+org_sector,istat,1,1,"Cultura, sport e ricreazione","Culture, sports and recreation",false,,,,ISTAT CL_ICNPO
+org_sector,istat,1_CULREC,1_CULREC,Cultura e ricreazione,Culture and recreation,false,,,1,ISTAT CL_ICNPO; part of 1
+org_sector,istat,1_SPORT,1_SPORT,Sport,Sport,false,,,1,ISTAT CL_ICNPO; part of 1
+org_sector,istat,2,2,Istruzione e ricerca,Education and research,false,,,,ISTAT CL_ICNPO
+org_sector,istat,3,3,Sanità,Health,false,,,,ISTAT CL_ICNPO
+org_sector,istat,4,4,Assistenza sociale e protezione civile,Social services and emergency prevention,false,,,,ISTAT CL_ICNPO
+org_sector,istat,5,5,Ambiente,Environment,false,,,,ISTAT CL_ICNPO
+org_sector,istat,6,6,Sviluppo economico e coesione sociale,Development and housing,false,,,,ISTAT CL_ICNPO
+org_sector,istat,7,7,Tutela dei diritti e attività politica,"Law, advocacy and politics",false,,,,ISTAT CL_ICNPO
+org_sector,istat,8,8,Filantropia e promozione del volontariato,Philanthropic intermediaries and voluntarism promotion,false,,,,ISTAT CL_ICNPO
+org_sector,istat,9,9,Cooperazione e solidarietà internazionale,International co-operation,false,,,,ISTAT CL_ICNPO; English label adapted from ISTAT's
+org_sector,istat,10,10,Religione,Religion,false,,,,ISTAT CL_ICNPO
+org_sector,istat,11,11,Relazioni sindacali e rappresentanza di interessi,"Business and professional associations, unions",false,,,,ISTAT CL_ICNPO
+org_sector,istat,12,12,Altre attività,Other activities,false,,,,ISTAT CL_ICNPO
+org_type,istat,ALL,TOTAL,Totale,Total,true,,,,ISTAT CL_TIPENTEGEST1 ALL (total)
+org_type,istat,NPA,NPA,Associazione non profit,Non-profit organisation,false,,,,ISTAT CL_TIPENTEGEST1; English label adapted from ISTAT's
+org_type,istat,BS,BS,Impresa: cooperativa sociale,"Business (e.g. social cooperative, company)",false,,,,ISTAT CL_TIPENTEGEST1; the Italian and English labels differ in ISTAT; both as published
+org_type,istat,PA,PA,Amministrazione pubblica,Public administration,false,,,,ISTAT CL_TIPENTEGEST1
+org_type,istat,TUPP,TUPP,Sindacati e partiti politici,Trade unions and political parties,false,,,,ISTAT CL_TIPENTEGEST1; English label adapted from ISTAT's
+org_type,istat,OTHO,OTHO,Altro tipo di organizzazione,Other organisation,false,,,,ISTAT CL_TIPENTEGEST1
+motivation,istat,ALL,TOTAL,Totale,Total,true,,,,ISTAT CL_MOTIVO_ATT ALL (total): several answers allowed
+motivation,istat,BC,BC,Crede nella causa sostenuta dal gruppo/associazione,Believes in the cause promoted by the group or organisation,false,,,,ISTAT CL_MOTIVO_ATT; English label adapted from ISTAT's (written in the first person)
+motivation,istat,FR,FR,La svolgevano i suoi amici,Friends did it,false,,,,ISTAT CL_MOTIVO_ATT; English label adapted from ISTAT's (written in the first person)
+motivation,istat,OT,OT,"Per stare con gli altri, per incontrare altre persone","To be with others, to meet other people",false,,,,ISTAT CL_MOTIVO_ATT; English label adapted from ISTAT's (written in the first person)
+motivation,istat,CO,CO,Per arricchimento professionale e/o avere maggiori opportunità di lavoro,To enhance career and job opportunities,false,,,,ISTAT CL_MOTIVO_ATT; English label adapted from ISTAT's (written in the first person)
+motivation,istat,BR,BR,Per seguire le sue convinzioni o il suo credo religioso,To follow beliefs or religious faith,false,,,,ISTAT CL_MOTIVO_ATT; English label adapted from ISTAT's (written in the first person)
+motivation,istat,UN,UN,Urgenza di far fronte a bisogni che i servizi pubblici non soddisfano,Urgency to address needs that public services do not meet,false,,,,ISTAT CL_MOTIVO_ATT; English label adapted from ISTAT's (written in the first person)
+motivation,istat,CE,CE,"Per dare un contributo alla comunità, all'ambiente",To contribute to the community or the environment,false,,,,ISTAT CL_MOTIVO_ATT; English label adapted from ISTAT's (written in the first person)
+motivation,istat,CEX_ST,CEX_ST,"Per valorizzare le sue capacità ed esperienze, esplorare punti di forza, mettersi alla prova","To use skills and experience, explore strengths, test oneself",false,,,,ISTAT CL_MOTIVO_ATT; English label adapted from ISTAT's (written in the first person)
+motivation,istat,OTHR,OTHR,Altro motivo,Other reasons,false,,,,ISTAT CL_MOTIVO_ATT; English label adapted from ISTAT's (written in the first person)
+personal_impact,istat,ALL,TOTAL,Totale,Total,true,,,,ISTAT CL_SIGNIFICATO_ATT ALL (total): several answers allowed
+personal_impact,istat,CO,CO,Ha cambiato il suo modo di vedere le cose,Changed their outlook,false,,,,ISTAT CL_SIGNIFICATO_ATT; English label adapted from ISTAT's (written in the first person)
+personal_impact,istat,CP,CP,Ha sviluppato una maggiore coscienza civile e politica,Raised civil and political awareness,false,,,,ISTAT CL_SIGNIFICATO_ATT; English label adapted from ISTAT's (written in the first person)
+personal_impact,istat,MI,MI,È più informato,More informed,false,,,,ISTAT CL_SIGNIFICATO_ATT; English label adapted from ISTAT's (written in the first person)
+personal_impact,istat,ES,ES,Ha valorizzato precedenti esperienze e capacità altrimenti non utilizzate,Made use of experience and skills otherwise left untapped,false,,,,ISTAT CL_SIGNIFICATO_ATT; English label adapted from ISTAT's (written in the first person)
+personal_impact,istat,FB,FB,Si sente meglio con se stesso,Feels better about themselves,false,,,,ISTAT CL_SIGNIFICATO_ATT; English label adapted from ISTAT's (written in the first person)
+personal_impact,istat,CJ,CJ,Ha acquisito competenze utili per la sua professione o per trovare un lavoro,Acquired skills useful for work or for finding a job,false,,,,ISTAT CL_SIGNIFICATO_ATT; English label adapted from ISTAT's (written in the first person)
+personal_impact,istat,SN_AR,SN_AR,"Ha allargato la sua rete di rapporti sociali, migliorato capacità di relazione","Enlarged social network, improved ability to relate to others",false,,,,ISTAT CL_SIGNIFICATO_ATT; English label adapted from ISTAT's (written in the first person)
+personal_impact,istat,NC,NC,Non è cambiato niente nella sua vita,Nothing changed in their life,false,,,,ISTAT CL_SIGNIFICATO_ATT; English label adapted from ISTAT's (written in the first person)
+personal_impact,istat,NA,NA,Ha comportato più svantaggi che vantaggi,More disadvantages than advantages,false,,,,"ISTAT CL_SIGNIFICATO_ATT; NA is a code, not a missing value; English label adapted from ISTAT's (written in the first person)"
+personal_impact,istat,OTHM,OTHM,Altro,Other,false,,,,ISTAT CL_SIGNIFICATO_ATT; English label adapted from ISTAT's (written in the first person)

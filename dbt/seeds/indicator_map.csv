@@ -1,0 +1,95 @@
+provider,dataset_code,data_type,measure,indicator_code,unit,istat_unit_mult,category_breakdown,category_unit,notes
+eurostat,lfsa_egan22d,,THS_PER,n_employed,thousands_persons,,,,Eurostat unit THS_PER
+eurostat,lfst_r_lfe2emprtn,,PC,employment_rate,percentage,,,,Eurostat unit PC
+eurostat,lfst_r_lfu3rt,,PC,unemployment_rate,percentage,,,,Eurostat unit PC
+eurostat,lfst_r_lfur2gan,,PC,unemployment_rate,percentage,,,,Eurostat unit PC
+eurostat,nama_10r_3empers,,THS,n_employed,thousands_persons,,,,"Eurostat unit THS, wstatus EMP"
+eurostat,sbs_r_nuts2021,LOC_NR,,n_local_units,count,,,,Eurostat indic_sbs LOC_NR
+istat,150_873_DF_DCCV_FORZLVMENS1_1,FOR,,labour_force,thousands_persons,,,,"ISTAT DATA_TYPE FOR (labour force, thousands)"
+istat,150_915_DF_DCCV_TAXOCCU1_5,EMP_R,,employment_rate,percentage,,,,ISTAT DATA_TYPE EMP_R
+istat,151_914_DF_DCCV_TAXDISOCCU1_5,UNEM_R,,unemployment_rate,percentage,,,,ISTAT DATA_TYPE UNEM_R
+istat,151_914_DF_DCCV_TAXDISOCCU1_6,UNEM_R,,unemployment_rate,percentage,,,,ISTAT DATA_TYPE UNEM_R
+istat,151_914_DF_DCCV_TAXDISOCCU1_8,UNEM_R,,unemployment_rate,percentage,,,,ISTAT DATA_TYPE UNEM_R
+istat,152_913_DF_DCCV_TAXINATT1_5,INAC_R,,inactivity_rate,percentage,,,,ISTAT DATA_TYPE INAC_R
+istat,172_931_DF_DCCV_NEET1_11,NEET_I,,neet_rate,percentage,,,,ISTAT DATA_TYPE NEET_I
+istat,172_931_DF_DCCV_NEET1_9,NEET_I,,neet_rate,percentage,,,,ISTAT DATA_TYPE NEET_I
+istat,83_63_DF_DCCV_AVQ_PERSONE_129,14_CULTU_ASS,HSC,assoc_cultural_meetings,per_100_persons,,,,"CL_TIPO_DATO_AVQ 14_CULTU_ASS (aged 14 and over, last 12 months); CL_MISURA_AVQ HSC: per 100 people with the same characteristics"
+istat,83_63_DF_DCCV_AVQ_PERSONE_129,14_CULTU_ASS,THV,assoc_cultural_meetings,thousands_persons,,,,"CL_TIPO_DATO_AVQ 14_CULTU_ASS (aged 14 and over, last 12 months); CL_MISURA_AVQ THV: thousands"
+istat,83_63_DF_DCCV_AVQ_PERSONE_129,14_ECO_ASS,HSC,assoc_civic_meetings,per_100_persons,,,,"CL_TIPO_DATO_AVQ 14_ECO_ASS (aged 14 and over, last 12 months); CL_MISURA_AVQ HSC: per 100 people with the same characteristics"
+istat,83_63_DF_DCCV_AVQ_PERSONE_129,14_ECO_ASS,THV,assoc_civic_meetings,thousands_persons,,,,"CL_TIPO_DATO_AVQ 14_ECO_ASS (aged 14 and over, last 12 months); CL_MISURA_AVQ THV: thousands"
+istat,83_63_DF_DCCV_AVQ_PERSONE_129,14_FREE_UNION,HSC,union_unpaid_work,per_100_persons,,,,"CL_TIPO_DATO_AVQ 14_FREE_UNION (aged 14 and over, last 12 months); CL_MISURA_AVQ HSC: per 100 people with the same characteristics"
+istat,83_63_DF_DCCV_AVQ_PERSONE_129,14_FREE_UNION,THV,union_unpaid_work,thousands_persons,,,,"CL_TIPO_DATO_AVQ 14_FREE_UNION (aged 14 and over, last 12 months); CL_MISURA_AVQ THV: thousands"
+istat,83_63_DF_DCCV_AVQ_PERSONE_129,14_MONE_ASS,HSC,assoc_donations,per_100_persons,,,,"CL_TIPO_DATO_AVQ 14_MONE_ASS (aged 14 and over, last 12 months); CL_MISURA_AVQ HSC: per 100 people with the same characteristics"
+istat,83_63_DF_DCCV_AVQ_PERSONE_129,14_MONE_ASS,THV,assoc_donations,thousands_persons,,,,"CL_TIPO_DATO_AVQ 14_MONE_ASS (aged 14 and over, last 12 months); CL_MISURA_AVQ THV: thousands"
+istat,83_63_DF_DCCV_AVQ_PERSONE_129,14_NVOL_ASS,HSC,assoc_other_unpaid_work,per_100_persons,,,,"CL_TIPO_DATO_AVQ 14_NVOL_ASS (aged 14 and over, last 12 months); CL_MISURA_AVQ HSC: per 100 people with the same characteristics"
+istat,83_63_DF_DCCV_AVQ_PERSONE_129,14_NVOL_ASS,THV,assoc_other_unpaid_work,thousands_persons,,,,"CL_TIPO_DATO_AVQ 14_NVOL_ASS (aged 14 and over, last 12 months); CL_MISURA_AVQ THV: thousands"
+istat,83_63_DF_DCCV_AVQ_PERSONE_129,14_VOL_ASS,HSC,assoc_volunteer_work,per_100_persons,,,,"CL_TIPO_DATO_AVQ 14_VOL_ASS (aged 14 and over, last 12 months); CL_MISURA_AVQ HSC: per 100 people with the same characteristics"
+istat,83_63_DF_DCCV_AVQ_PERSONE_129,14_VOL_ASS,THV,assoc_volunteer_work,thousands_persons,,,,"CL_TIPO_DATO_AVQ 14_VOL_ASS (aged 14 and over, last 12 months); CL_MISURA_AVQ THV: thousands"
+istat,83_63_DF_DCCV_AVQ_PERSONE_130,14_CULTU_ASS,HSC,assoc_cultural_meetings,per_100_persons,,,,"CL_TIPO_DATO_AVQ 14_CULTU_ASS (aged 14 and over, last 12 months); CL_MISURA_AVQ HSC: per 100 people with the same characteristics"
+istat,83_63_DF_DCCV_AVQ_PERSONE_130,14_CULTU_ASS,THV,assoc_cultural_meetings,thousands_persons,,,,"CL_TIPO_DATO_AVQ 14_CULTU_ASS (aged 14 and over, last 12 months); CL_MISURA_AVQ THV: thousands"
+istat,83_63_DF_DCCV_AVQ_PERSONE_130,14_ECO_ASS,HSC,assoc_civic_meetings,per_100_persons,,,,"CL_TIPO_DATO_AVQ 14_ECO_ASS (aged 14 and over, last 12 months); CL_MISURA_AVQ HSC: per 100 people with the same characteristics"
+istat,83_63_DF_DCCV_AVQ_PERSONE_130,14_ECO_ASS,THV,assoc_civic_meetings,thousands_persons,,,,"CL_TIPO_DATO_AVQ 14_ECO_ASS (aged 14 and over, last 12 months); CL_MISURA_AVQ THV: thousands"
+istat,83_63_DF_DCCV_AVQ_PERSONE_130,14_FREE_UNION,HSC,union_unpaid_work,per_100_persons,,,,"CL_TIPO_DATO_AVQ 14_FREE_UNION (aged 14 and over, last 12 months); CL_MISURA_AVQ HSC: per 100 people with the same characteristics"
+istat,83_63_DF_DCCV_AVQ_PERSONE_130,14_FREE_UNION,THV,union_unpaid_work,thousands_persons,,,,"CL_TIPO_DATO_AVQ 14_FREE_UNION (aged 14 and over, last 12 months); CL_MISURA_AVQ THV: thousands"
+istat,83_63_DF_DCCV_AVQ_PERSONE_130,14_MONE_ASS,HSC,assoc_donations,per_100_persons,,,,"CL_TIPO_DATO_AVQ 14_MONE_ASS (aged 14 and over, last 12 months); CL_MISURA_AVQ HSC: per 100 people with the same characteristics"
+istat,83_63_DF_DCCV_AVQ_PERSONE_130,14_MONE_ASS,THV,assoc_donations,thousands_persons,,,,"CL_TIPO_DATO_AVQ 14_MONE_ASS (aged 14 and over, last 12 months); CL_MISURA_AVQ THV: thousands"
+istat,83_63_DF_DCCV_AVQ_PERSONE_130,14_NVOL_ASS,HSC,assoc_other_unpaid_work,per_100_persons,,,,"CL_TIPO_DATO_AVQ 14_NVOL_ASS (aged 14 and over, last 12 months); CL_MISURA_AVQ HSC: per 100 people with the same characteristics"
+istat,83_63_DF_DCCV_AVQ_PERSONE_130,14_NVOL_ASS,THV,assoc_other_unpaid_work,thousands_persons,,,,"CL_TIPO_DATO_AVQ 14_NVOL_ASS (aged 14 and over, last 12 months); CL_MISURA_AVQ THV: thousands"
+istat,83_63_DF_DCCV_AVQ_PERSONE_130,14_VOL_ASS,HSC,assoc_volunteer_work,per_100_persons,,,,"CL_TIPO_DATO_AVQ 14_VOL_ASS (aged 14 and over, last 12 months); CL_MISURA_AVQ HSC: per 100 people with the same characteristics"
+istat,83_63_DF_DCCV_AVQ_PERSONE_130,14_VOL_ASS,THV,assoc_volunteer_work,thousands_persons,,,,"CL_TIPO_DATO_AVQ 14_VOL_ASS (aged 14 and over, last 12 months); CL_MISURA_AVQ THV: thousands"
+istat,83_63_DF_DCCV_AVQ_PERSONE_131,15_CULTU_ASS,HSC,assoc_cultural_meetings,per_100_persons,,,,"CL_TIPO_DATO_AVQ 15_CULTU_ASS (aged 15 and over, last 12 months); CL_MISURA_AVQ HSC: per 100 people with the same characteristics"
+istat,83_63_DF_DCCV_AVQ_PERSONE_131,15_CULTU_ASS,THV,assoc_cultural_meetings,thousands_persons,,,,"CL_TIPO_DATO_AVQ 15_CULTU_ASS (aged 15 and over, last 12 months); CL_MISURA_AVQ THV: thousands"
+istat,83_63_DF_DCCV_AVQ_PERSONE_131,15_ECO_ASS,HSC,assoc_civic_meetings,per_100_persons,,,,"CL_TIPO_DATO_AVQ 15_ECO_ASS (aged 15 and over, last 12 months); CL_MISURA_AVQ HSC: per 100 people with the same characteristics"
+istat,83_63_DF_DCCV_AVQ_PERSONE_131,15_ECO_ASS,THV,assoc_civic_meetings,thousands_persons,,,,"CL_TIPO_DATO_AVQ 15_ECO_ASS (aged 15 and over, last 12 months); CL_MISURA_AVQ THV: thousands"
+istat,83_63_DF_DCCV_AVQ_PERSONE_131,15_FREE_UNION,HSC,union_unpaid_work,per_100_persons,,,,"CL_TIPO_DATO_AVQ 15_FREE_UNION (aged 15 and over, last 12 months); CL_MISURA_AVQ HSC: per 100 people with the same characteristics"
+istat,83_63_DF_DCCV_AVQ_PERSONE_131,15_FREE_UNION,THV,union_unpaid_work,thousands_persons,,,,"CL_TIPO_DATO_AVQ 15_FREE_UNION (aged 15 and over, last 12 months); CL_MISURA_AVQ THV: thousands"
+istat,83_63_DF_DCCV_AVQ_PERSONE_131,15_MONE_ASS,HSC,assoc_donations,per_100_persons,,,,"CL_TIPO_DATO_AVQ 15_MONE_ASS (aged 15 and over, last 12 months); CL_MISURA_AVQ HSC: per 100 people with the same characteristics"
+istat,83_63_DF_DCCV_AVQ_PERSONE_131,15_MONE_ASS,THV,assoc_donations,thousands_persons,,,,"CL_TIPO_DATO_AVQ 15_MONE_ASS (aged 15 and over, last 12 months); CL_MISURA_AVQ THV: thousands"
+istat,83_63_DF_DCCV_AVQ_PERSONE_131,15_NVOL_ASS,HSC,assoc_other_unpaid_work,per_100_persons,,,,"CL_TIPO_DATO_AVQ 15_NVOL_ASS (aged 15 and over, last 12 months); CL_MISURA_AVQ HSC: per 100 people with the same characteristics"
+istat,83_63_DF_DCCV_AVQ_PERSONE_131,15_NVOL_ASS,THV,assoc_other_unpaid_work,thousands_persons,,,,"CL_TIPO_DATO_AVQ 15_NVOL_ASS (aged 15 and over, last 12 months); CL_MISURA_AVQ THV: thousands"
+istat,83_63_DF_DCCV_AVQ_PERSONE_131,15_VOL_ASS,HSC,assoc_volunteer_work,per_100_persons,,,,"CL_TIPO_DATO_AVQ 15_VOL_ASS (aged 15 and over, last 12 months); CL_MISURA_AVQ HSC: per 100 people with the same characteristics"
+istat,83_63_DF_DCCV_AVQ_PERSONE_131,15_VOL_ASS,THV,assoc_volunteer_work,thousands_persons,,,,"CL_TIPO_DATO_AVQ 15_VOL_ASS (aged 15 and over, last 12 months); CL_MISURA_AVQ THV: thousands"
+istat,83_63_DF_DCCV_AVQ_PERSONE_132,14_CULTU_ASS,HSC,assoc_cultural_meetings,per_100_persons,,,,"CL_TIPO_DATO_AVQ 14_CULTU_ASS (aged 14 and over, last 12 months); CL_MISURA_AVQ HSC: per 100 people with the same characteristics"
+istat,83_63_DF_DCCV_AVQ_PERSONE_132,14_CULTU_ASS,THV,assoc_cultural_meetings,thousands_persons,,,,"CL_TIPO_DATO_AVQ 14_CULTU_ASS (aged 14 and over, last 12 months); CL_MISURA_AVQ THV: thousands"
+istat,83_63_DF_DCCV_AVQ_PERSONE_132,14_ECO_ASS,HSC,assoc_civic_meetings,per_100_persons,,,,"CL_TIPO_DATO_AVQ 14_ECO_ASS (aged 14 and over, last 12 months); CL_MISURA_AVQ HSC: per 100 people with the same characteristics"
+istat,83_63_DF_DCCV_AVQ_PERSONE_132,14_ECO_ASS,THV,assoc_civic_meetings,thousands_persons,,,,"CL_TIPO_DATO_AVQ 14_ECO_ASS (aged 14 and over, last 12 months); CL_MISURA_AVQ THV: thousands"
+istat,83_63_DF_DCCV_AVQ_PERSONE_132,14_FREE_UNION,HSC,union_unpaid_work,per_100_persons,,,,"CL_TIPO_DATO_AVQ 14_FREE_UNION (aged 14 and over, last 12 months); CL_MISURA_AVQ HSC: per 100 people with the same characteristics"
+istat,83_63_DF_DCCV_AVQ_PERSONE_132,14_FREE_UNION,THV,union_unpaid_work,thousands_persons,,,,"CL_TIPO_DATO_AVQ 14_FREE_UNION (aged 14 and over, last 12 months); CL_MISURA_AVQ THV: thousands"
+istat,83_63_DF_DCCV_AVQ_PERSONE_132,14_MONE_ASS,HSC,assoc_donations,per_100_persons,,,,"CL_TIPO_DATO_AVQ 14_MONE_ASS (aged 14 and over, last 12 months); CL_MISURA_AVQ HSC: per 100 people with the same characteristics"
+istat,83_63_DF_DCCV_AVQ_PERSONE_132,14_MONE_ASS,THV,assoc_donations,thousands_persons,,,,"CL_TIPO_DATO_AVQ 14_MONE_ASS (aged 14 and over, last 12 months); CL_MISURA_AVQ THV: thousands"
+istat,83_63_DF_DCCV_AVQ_PERSONE_132,14_NVOL_ASS,HSC,assoc_other_unpaid_work,per_100_persons,,,,"CL_TIPO_DATO_AVQ 14_NVOL_ASS (aged 14 and over, last 12 months); CL_MISURA_AVQ HSC: per 100 people with the same characteristics"
+istat,83_63_DF_DCCV_AVQ_PERSONE_132,14_NVOL_ASS,THV,assoc_other_unpaid_work,thousands_persons,,,,"CL_TIPO_DATO_AVQ 14_NVOL_ASS (aged 14 and over, last 12 months); CL_MISURA_AVQ THV: thousands"
+istat,83_63_DF_DCCV_AVQ_PERSONE_132,14_VOL_ASS,HSC,assoc_volunteer_work,per_100_persons,,,,"CL_TIPO_DATO_AVQ 14_VOL_ASS (aged 14 and over, last 12 months); CL_MISURA_AVQ HSC: per 100 people with the same characteristics"
+istat,83_63_DF_DCCV_AVQ_PERSONE_132,14_VOL_ASS,THV,assoc_volunteer_work,thousands_persons,,,,"CL_TIPO_DATO_AVQ 14_VOL_ASS (aged 14 and over, last 12 months); CL_MISURA_AVQ THV: thousands"
+istat,85_171_DF_DCSA_VOLON_ORG1_1,PGE15_UAGAV,,org_volunteers,thousands_persons,3,,,CL_TIPO_DATO34: persons aged 15 and over who performed unpaid activities through a group or organisation; ISTAT UNIT_MULT 3
+istat,85_171_DF_DCSA_VOLON_ORG1_1,PGE15_UAGPV,,org_volunteers,percentage_of_org_volunteers,,,,"CL_TIPO_DATO34 PGE15_UAGPV: share of persons aged 15+ who volunteered through a group or organisation (merge_profile_pct_base, 21 December 2026: categories sum to 100, or more where several answers are allowed)"
+istat,85_171_DF_DCSA_VOLON_ORG1_2,PGE15_UAGAV,,org_volunteers,thousands_persons,3,,,CL_TIPO_DATO34: persons aged 15 and over who performed unpaid activities through a group or organisation; ISTAT UNIT_MULT 3
+istat,85_171_DF_DCSA_VOLON_ORG1_2,PGE15_UAGPV,,org_volunteers,percentage_of_org_volunteers,,,,"CL_TIPO_DATO34 PGE15_UAGPV: share of persons aged 15+ who volunteered through a group or organisation (merge_profile_pct_base, 21 December 2026: categories sum to 100, or more where several answers are allowed)"
+istat,85_171_DF_DCSA_VOLON_ORG1_3,PGE15_UAGAV,,org_volunteers,thousands_persons,3,,,CL_TIPO_DATO34: persons aged 15 and over who performed unpaid activities through a group or organisation; ISTAT UNIT_MULT 3
+istat,85_171_DF_DCSA_VOLON_ORG1_3,PGE15_UAGPV,,org_volunteers,percentage_of_org_volunteers,,,,"CL_TIPO_DATO34 PGE15_UAGPV: share of persons aged 15+ who volunteered through a group or organisation (merge_profile_pct_base, 21 December 2026: categories sum to 100, or more where several answers are allowed)"
+istat,85_171_DF_DCSA_VOLON_ORG1_4,PGE15_UAGAV,,org_volunteers,thousands_persons,3,,,CL_TIPO_DATO34: persons aged 15 and over who performed unpaid activities through a group or organisation; ISTAT UNIT_MULT 3
+istat,85_171_DF_DCSA_VOLON_ORG1_4,PGE15_UAGPV,,org_volunteers,percentage_of_org_volunteers,,,,"CL_TIPO_DATO34 PGE15_UAGPV: share of persons aged 15+ who volunteered through a group or organisation (merge_profile_pct_base, 21 December 2026: categories sum to 100, or more where several answers are allowed)"
+istat,85_84_DF_DCSA_VOLON1_1,HAUA_15,,volunteer_hours,hours_per_volunteer_4w,,,,CL_TIPO_DATO34: average volunteer hours per volunteer in the past 4 weeks
+istat,85_84_DF_DCSA_VOLON1_1,HUA_15,,volunteer_hours,thousands_hours_4w,,,,CL_TIPO_DATO34: volunteer hours in the past 4 weeks; thousands confirmed by Alexander 21 December 2026 (ISTAT gives no UNIT_MULT)
+istat,85_84_DF_DCSA_VOLON1_1,PGE15_UAAV,,volunteers,thousands_persons,3,,,CL_TIPO_DATO34: persons aged 15 and over who performed unpaid activities; ISTAT UNIT_MULT 3
+istat,85_84_DF_DCSA_VOLON1_1,PGE15_UAPV,,volunteers,percentage,,,,"CL_TIPO_DATO34 PGE15_UAPV: volunteering rate in the population aged 15+ with the same characteristics (merge_profile_pct_base, 21 December 2026)"
+istat,85_84_DF_DCSA_VOLON1_2,HAUA_15,,volunteer_hours,hours_per_volunteer_4w,,,,CL_TIPO_DATO34: average volunteer hours per volunteer in the past 4 weeks
+istat,85_84_DF_DCSA_VOLON1_2,HUA_15,,volunteer_hours,thousands_hours_4w,,,,CL_TIPO_DATO34: volunteer hours in the past 4 weeks; thousands confirmed by Alexander 21 December 2026 (ISTAT gives no UNIT_MULT)
+istat,85_84_DF_DCSA_VOLON1_2,PGE15_UAAV,,volunteers,thousands_persons,3,,,CL_TIPO_DATO34: persons aged 15 and over who performed unpaid activities; ISTAT UNIT_MULT 3
+istat,85_84_DF_DCSA_VOLON1_2,PGE15_UAPV,,volunteers,percentage,,activity_type,percentage_of_volunteers,"CL_TIPO_DATO34 PGE15_UAPV: on the row where activity_type is at its total, the volunteering rate in the population aged 15+; on the other rows, the share of volunteers in each category (merge_profile_pct_base, 21 December 2026: categories sum to 100)"
+istat,85_84_DF_DCSA_VOLON1_3,HAUA_15,,volunteer_hours,hours_per_volunteer_4w,,,,CL_TIPO_DATO34: average volunteer hours per volunteer in the past 4 weeks
+istat,85_84_DF_DCSA_VOLON1_3,HUA_15,,volunteer_hours,thousands_hours_4w,,,,CL_TIPO_DATO34: volunteer hours in the past 4 weeks; thousands confirmed by Alexander 21 December 2026 (ISTAT gives no UNIT_MULT)
+istat,85_84_DF_DCSA_VOLON1_3,PGE15_UAAV,,volunteers,thousands_persons,3,,,CL_TIPO_DATO34: persons aged 15 and over who performed unpaid activities; ISTAT UNIT_MULT 3
+istat,85_84_DF_DCSA_VOLON1_3,PGE15_UAPV,,volunteers,percentage,,years_active,percentage_of_volunteers,"CL_TIPO_DATO34 PGE15_UAPV: on the row where years_active is at its total, the volunteering rate in the population aged 15+; on the other rows, the share of volunteers in each category (merge_profile_pct_base, 21 December 2026: categories sum to 100)"
+istat,85_84_DF_DCSA_VOLON1_4,HAUA_15,,volunteer_hours,hours_per_volunteer_4w,,,,CL_TIPO_DATO34: average volunteer hours per volunteer in the past 4 weeks
+istat,85_84_DF_DCSA_VOLON1_4,HUA_15,,volunteer_hours,thousands_hours_4w,,,,CL_TIPO_DATO34: volunteer hours in the past 4 weeks; thousands confirmed by Alexander 21 December 2026 (ISTAT gives no UNIT_MULT)
+istat,85_84_DF_DCSA_VOLON1_4,PGE15_UAAV,,volunteers,thousands_persons,3,,,CL_TIPO_DATO34: persons aged 15 and over who performed unpaid activities; ISTAT UNIT_MULT 3
+istat,85_84_DF_DCSA_VOLON1_4,PGE15_UAPV,,volunteers,percentage,,,,"CL_TIPO_DATO34 PGE15_UAPV: volunteering rate in the population aged 15+ with the same characteristics (merge_profile_pct_base, 21 December 2026)"
+istat,85_84_DF_DCSA_VOLON1_5,HAUA_15,,volunteer_hours,hours_per_volunteer_4w,,,,CL_TIPO_DATO34: average volunteer hours per volunteer in the past 4 weeks
+istat,85_84_DF_DCSA_VOLON1_5,HUA_15,,volunteer_hours,thousands_hours_4w,,,,CL_TIPO_DATO34: volunteer hours in the past 4 weeks; thousands confirmed by Alexander 21 December 2026 (ISTAT gives no UNIT_MULT)
+istat,85_84_DF_DCSA_VOLON1_5,PGE15_UAAV,,volunteers,thousands_persons,3,,,CL_TIPO_DATO34: persons aged 15 and over who performed unpaid activities; ISTAT UNIT_MULT 3
+istat,85_84_DF_DCSA_VOLON1_5,PGE15_UAPV,,volunteers,percentage,,,,"CL_TIPO_DATO34 PGE15_UAPV: volunteering rate in the population aged 15+ with the same characteristics (merge_profile_pct_base, 21 December 2026)"
+istat,85_84_DF_DCSA_VOLON1_6,HAUA_15,,volunteer_hours,hours_per_volunteer_4w,,,,CL_TIPO_DATO34: average volunteer hours per volunteer in the past 4 weeks
+istat,85_84_DF_DCSA_VOLON1_6,HUA_15,,volunteer_hours,thousands_hours_4w,,,,CL_TIPO_DATO34: volunteer hours in the past 4 weeks; thousands confirmed by Alexander 21 December 2026 (ISTAT gives no UNIT_MULT)
+istat,85_84_DF_DCSA_VOLON1_6,PGE15_UAAV,,volunteers,thousands_persons,3,,,CL_TIPO_DATO34: persons aged 15 and over who performed unpaid activities; ISTAT UNIT_MULT 3
+istat,85_84_DF_DCSA_VOLON1_6,PGE15_UAPV,,volunteers,percentage,,,,"CL_TIPO_DATO34 PGE15_UAPV: volunteering rate in the population aged 15+ with the same characteristics (merge_profile_pct_base, 21 December 2026)"

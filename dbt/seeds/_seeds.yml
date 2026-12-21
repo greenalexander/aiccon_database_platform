@@ -25,3 +25,95 @@ seeds:
         data_tests: [not_null]
       - name: is_eu27
         data_tests: [not_null]
+
+  - name: indicator_map
+    description: >
+      Maps each provider, dataset, data type and measure in the raw tables
+      to an indicator and a unit (decision D1: the indicator is the concept,
+      the unit is the measure). One row per combination found by
+      merge_profile_types on 21 December 2026. A blank data_type or measure
+      means the dataset has none; the intermediate models match blanks to
+      NULLs. A combination with no row fails indicator_in_seed.
+      istat_unit_mult is the unit multiplier ISTAT must declare for the row
+      (3 = thousands), blank where it declares none; the intermediate
+      models check it.
+
+      Volunteering percentages have three bases (merge_profile_pct_base,
+      21 December 2026): the population aged 15+ (percentage), volunteers
+      (percentage_of_volunteers) and volunteers through groups or
+      organisations (percentage_of_org_volunteers). In VOLON1_2 and VOLON1_3
+      the base changes within the dataset: the row where the dataset's own
+      breakdown is at its total is the rate in the population, the other
+      rows are shares of volunteers. category_breakdown names that
+      breakdown and category_unit the unit of its non-total rows; both are
+      blank elsewhere.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [provider, dataset_code, data_type, measure]
+    columns:
+      - name: provider
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['istat', 'eurostat']
+      - name: dataset_code
+        data_tests: [not_null]
+      - name: indicator_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('indicators')
+                field: indicator_code
+      - name: unit
+        data_tests: [not_null]
+      - name: category_unit
+        data_tests:
+          - not_null: {config: {where: "category_breakdown is not null"}}
+
+  - name: indicators
+    description: >
+      One row per indicator, with labels, the headline age band for the
+      labour headline flag, and notes on its sources. unit_default is blank
+      where an indicator comes in two units; the unit is on every fact row.
+    columns:
+      - name: indicator_code
+        data_tests: [unique, not_null]
+
+  - name: breakdown_codes
+    description: >
+      Source codes of every breakdown, by provider, with the harmonised code,
+      Italian and English labels and whether the code is the breakdown's
+      total. Shared breakdowns (gender, age, education, citizenship) are
+      harmonised across providers. The ISTAT survey breakdowns keep ISTAT's
+      codes, except totals, which become TOTAL. parent_code is the
+      harmonised code a nested code belongs to (1_CULREC and 1_SPORT are part
+      of sector 1). Labels from ISTAT's codelists unless the notes say ours.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [breakdown, provider, source_code]
+    columns:
+      - name: code
+        data_tests: [not_null]
+      - name: is_total
+        data_tests: [not_null]
+
+  - name: status_flags
+    description: >
+      What each observation status flag means (decision P8). The facts carry
+      status as the provider writes it. Eurostat combines letters (bdu =
+      break, definition differs, low reliability), so its codes are read
+      letter by letter; ISTAT's codes are whole codes, which its data write
+      in lower case (p), so they are compared case-insensitively. Only flags
+      that accompany a published value are listed: a missing-value or test
+      flag on a row with a value fails status_in_seed.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [provider, flag]
+    columns:
+      - name: label_en
+        data_tests: [not_null]

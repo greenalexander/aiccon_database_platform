@@ -1,0 +1,18 @@
+provider,flag,label_it,label_en,notes
+eurostat,b,Interruzione della serie,Break in time series,Eurostat Obs_status (since 27 January 2025); Italian label ours. Combined codes (bdu) are read letter by letter
+eurostat,d,Definizione diversa (vedi metadati),Definition differs (see metadata),Eurostat Obs_status (since 27 January 2025); Italian label ours. Combined codes (bdu) are read letter by letter
+eurostat,e,Stimato,Estimated,Eurostat Obs_status (since 27 January 2025); Italian label ours. Combined codes (bdu) are read letter by letter
+eurostat,f,Previsione,Forecast,Eurostat Obs_status (since 27 January 2025); Italian label ours. Combined codes (bdu) are read letter by letter
+eurostat,i,Valore imputato da Eurostat o da altre agenzie,Value imputed by Eurostat or other receiving agencies,Eurostat Obs_status (since 27 January 2025); Italian label ours. Combined codes (bdu) are read letter by letter
+eurostat,n,Non significativo,Not significant,Eurostat Obs_status (since 27 January 2025); Italian label ours. Combined codes (bdu) are read letter by letter
+eurostat,p,Provvisorio,Provisional,Eurostat Obs_status (since 27 January 2025); Italian label ours. Combined codes (bdu) are read letter by letter
+eurostat,u,Bassa affidabilità,Low reliability,Eurostat Obs_status (since 27 January 2025); Italian label ours. Combined codes (bdu) are read letter by letter
+istat,A,Valore normale,Normal value,"ISTAT CL_OBS_STATUS; data carry the code in lower case (p), compared case-insensitively"
+istat,B,Interruzione della serie,Break,"ISTAT CL_OBS_STATUS; data carry the code in lower case (p), compared case-insensitively; ISTAT Italian label: break"
+istat,E,Valore stimato,Estimated value,"ISTAT CL_OBS_STATUS; data carry the code in lower case (p), compared case-insensitively"
+istat,F,Valore previsto,Forecast value,"ISTAT CL_OBS_STATUS; data carry the code in lower case (p), compared case-insensitively"
+istat,P,Valore provvisorio,Provisional value,"ISTAT CL_OBS_STATUS; data carry the code in lower case (p), compared case-insensitively"
+istat,R,Dato aggiornato,Revised data,"ISTAT CL_OBS_STATUS; data carry the code in lower case (p), compared case-insensitively"
+istat,U,Dato statisticamente non significativo (vedasi metadati di dataset),Unreliable or uncertain data (see explanatory texts),"ISTAT CL_OBS_STATUS; data carry the code in lower case (p), compared case-insensitively"
+istat,PT,Il valore è relativo all'insieme di più territori (vedasi metadati esplicativi),Value refers to several territories together (see explanatory metadata),"ISTAT CL_OBS_STATUS; data carry the code in lower case (p), compared case-insensitively; English label ours, ISTAT gives none"
+istat,DT,Il valore è diffuso insieme a quello di altri territori (vedasi metadati esplicativi),Value published together with that of other territories (see explanatory metadata),"ISTAT CL_OBS_STATUS; data carry the code in lower case (p), compared case-insensitively; English label ours, ISTAT gives none"
