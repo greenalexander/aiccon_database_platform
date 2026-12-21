@@ -88,15 +88,27 @@ models:
       - unique_combination:
           arguments:
             columns: [nuts_code, year, indicator_code, gender]
+      # About 90% of 10,410 rows (21 December 2026). Nothing is built from
+      # this mart, so a failure here flags the run but cannot keep last
+      # month's table: the blocking tests are on int_labour.
+      - min_row_count:
+          arguments:
+            min_rows: 9400
     columns:
       - name: gender
         description: T (total), M or F. Filter on T for the overall rate.
         data_tests:
           - accepted_values:
               arguments: {values: ['T', 'M', 'F']}
+          - contains_values:
+              arguments: {values: ['T', 'M', 'F']}
       - name: indicator_code
         data_tests:
           - accepted_values:
+              arguments:
+                values: ['employment_rate', 'unemployment_rate',
+                         'inactivity_rate', 'neet_rate']
+          - contains_values:
               arguments:
                 values: ['employment_rate', 'unemployment_rate',
                          'inactivity_rate', 'neet_rate']
