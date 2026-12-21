@@ -11,3 +11,17 @@ sources:
         description: Latest processed social-economy parquet (processed/social_economy/).
       - name: load_log
         description: One row per raw load, appended by database/load_raw.py.
+        columns:
+          - name: loaded_at
+            # In CI, dbt runs straight after the load, so a domain more than
+            # two days old was not loaded in this run. Locally the warning
+            # also appears when building more than two days after a load.
+            # Not dbt source freshness: dbt build does not run it.
+            data_tests:
+              - recent_by_group:
+                  arguments:
+                    group_column: domain
+                    max_age_days: 2
+                    expected_groups: ['labour', 'social_economy']
+                  config:
+                    severity: warn

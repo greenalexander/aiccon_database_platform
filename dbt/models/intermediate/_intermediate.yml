@@ -19,8 +19,77 @@ models:
               - adjustment
               - unemployment_duration
               - nace_code
+      # About 90% of 416,948 rows (21 December 2026). Tested here rather
+      # than on fact_labour, which selects every row of this view, so that
+      # a failure keeps last month's fact table.
+      - min_row_count:
+          arguments:
+            min_rows: 375000
 
     columns:
+      - name: provider
+        data_tests:
+          - contains_values:
+              arguments:
+                values: ['istat', 'eurostat']
+      - name: dataset_code
+        description: >
+          Every labour dataset must be present. The list mirrors
+          ISTAT_DATASET_META and EUROSTAT_DATASET_META in merge_labour.py;
+          update them together.
+        data_tests:
+          - contains_values:
+              arguments:
+                values:
+                  - '150_873_DF_DCCV_FORZLVMENS1_1'
+                  - '172_931_DF_DCCV_NEET1_11'
+                  - '172_931_DF_DCCV_NEET1_9'
+                  - '152_913_DF_DCCV_TAXINATT1_5'
+                  - '151_914_DF_DCCV_TAXDISOCCU1_8'
+                  - '151_914_DF_DCCV_TAXDISOCCU1_6'
+                  - '151_914_DF_DCCV_TAXDISOCCU1_5'
+                  - '150_915_DF_DCCV_TAXOCCU1_5'
+                  - 'lfsa_egan22d'
+                  - 'lfst_r_lfu3rt'
+                  - 'lfst_r_lfur2gan'
+                  - 'lfst_r_lfe2emprtn'
+      - name: indicator_code
+        data_tests:
+          - contains_values:
+              arguments:
+                values: ['labour_force', 'employment_rate',
+                         'unemployment_rate', 'inactivity_rate',
+                         'neet_rate', 'n_employed']
+      - name: frequency
+        data_tests:
+          - contains_values:
+              arguments:
+                values: ['A', 'Q', 'M']
+      - name: value
+        description: >
+          Bounded by unit. thousands_persons is capped at 100,000 (100
+          million people): the largest value on 21 December 2026 was
+          42,588.5, and a series published as absolute counts would
+          exceed the cap.
+        data_tests:
+          - values_within_bounds:
+              arguments:
+                unit_column: unit
+                bounds:
+                  percentage: [0, 100]
+                  thousands_persons: [0, 100000]
+      - name: extracted_at
+        description: >
+          Warns when a dataset's latest extraction is more than 45 days old
+          (carried over from test_integrity.py), for example when one
+          dataset's ingestion keeps failing while the others succeed.
+        data_tests:
+          - recent_by_group:
+              arguments:
+                group_column: dataset_code
+                max_age_days: 45
+              config:
+                severity: warn
       # A source code with no row in breakdown_codes leaves the harmonised
       # code NULL. The `where` limits each test to rows that have a source
       # code, so datasets without that breakdown are not counted.

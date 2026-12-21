@@ -64,3 +64,10 @@ seeds:
         is_total: bool
         age_from: int64
         age_to: int64
+
+# Every test writes its failing rows to a table in
+# <target schema>_dbt_test__audit (dev_dbt_test__audit locally,
+# aiccon_dbt_test__audit in production): one table per test, named after
+# the test and replaced on every run, empty when the test passes.
+data_tests:
+  +store_failures: true

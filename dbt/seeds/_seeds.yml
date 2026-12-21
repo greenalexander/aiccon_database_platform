@@ -1,0 +1,11 @@
+# Properties for seeds. A properties file finds its seed by name, so this
+# file can describe seeds whose CSV lives in ../processing/mappings/.
+
+seeds:
+  - name: nace_labels
+    description: >
+      NACE Rev. 2 labels in Italian and English, one row per code, with the
+      code's level, its parent and its relevance to the social economy.
+    columns:
+      - name: nace_code
+        data_tests: [unique, not_null]
