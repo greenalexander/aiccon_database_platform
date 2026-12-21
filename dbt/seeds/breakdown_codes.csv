@@ -47,3 +47,15 @@ age_group,istat,Y50-89,Y50-89,50-89 anni,50 to 89 years,false,50,89,
 age_group,istat,Y55-64,Y55-64,55-64 anni,55 to 64 years,false,55,64,
 age_group,istat,Y55-74,Y55-74,55-74 anni,55 to 74 years,false,55,74,
 age_group,istat,Y_GE15,Y_GE15,15 anni e oltre,15 years or over,false,15,,Bands nest and overlap: no age band is a total. Headline bands are set per indicator in indicators.csv.
+age_group,istat,Y14-17,Y14-17,14-17 anni,14 to 17 years,false,14,17,ISTAT social-economy surveys (AVQ associationism and volunteering)
+age_group,istat,Y14-24,Y14-24,14-24 anni,14 to 24 years,false,14,24,ISTAT social-economy surveys (AVQ associationism and volunteering)
+age_group,istat,Y18-19,Y18-19,18-19 anni,18 to 19 years,false,18,19,ISTAT social-economy surveys (AVQ associationism and volunteering)
+age_group,istat,Y20-24,Y20-24,20-24 anni,20 to 24 years,false,20,24,ISTAT social-economy surveys (AVQ associationism and volunteering)
+age_group,istat,Y25-44,Y25-44,25-44 anni,25 to 44 years,false,25,44,ISTAT social-economy surveys (AVQ associationism and volunteering)
+age_group,istat,Y45-64,Y45-64,45-64 anni,45 to 64 years,false,45,64,ISTAT social-economy surveys (AVQ associationism and volunteering)
+age_group,istat,Y55-59,Y55-59,55-59 anni,55 to 59 years,false,55,59,ISTAT social-economy surveys (AVQ associationism and volunteering)
+age_group,istat,Y60-64,Y60-64,60-64 anni,60 to 64 years,false,60,64,ISTAT social-economy surveys (AVQ associationism and volunteering)
+age_group,istat,Y65-74,Y65-74,65-74 anni,65 to 74 years,false,65,74,ISTAT social-economy surveys (AVQ associationism and volunteering)
+age_group,istat,Y_GE14,Y_GE14,14 anni e oltre,14 years or over,false,14,,ISTAT social-economy surveys (AVQ associationism and volunteering)
+age_group,istat,Y_GE65,Y_GE65,65 anni e oltre,65 years or over,false,65,,ISTAT social-economy surveys (AVQ associationism and volunteering)
+age_group,istat,Y_GE75,Y_GE75,75 anni e oltre,75 years or over,false,75,,ISTAT social-economy surveys (AVQ associationism and volunteering)

@@ -2,9 +2,9 @@
 -- turned into NULLs, and out-of-scope rows labelled with a reason instead
 -- of being removed. Filtering happens in the intermediate layer.
 --
--- The reasons reproduce database/build_db.py's _filter_geography exactly:
--- keep Italian codes at any level and two-letter (national) codes, and drop
--- Extra-Regio codes and rows whose territory the merge could not map.
+-- The reasons come from the out_of_scope_reason macro, shared with
+-- stg_social_economy, which reproduces database/build_db.py's
+-- _filter_geography exactly.
 
 with source as (
 
@@ -41,13 +41,6 @@ typed as (
 
 select
     *,
-    case
-        when nuts_code is null
-            then 'no_territory'
-        when regexp_contains(nuts_code, r'^[A-Z]{2}Z+$')
-            then 'extra_regio'
-        when not (starts_with(nuts_code, 'IT') or length(nuts_code) = 2)
-            then 'foreign_subnational'
-    end as out_of_scope_reason
+    {{ out_of_scope_reason('nuts_code') }} as out_of_scope_reason
 
 from typed

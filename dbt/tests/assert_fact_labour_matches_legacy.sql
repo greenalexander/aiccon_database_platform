@@ -20,8 +20,7 @@
 -- A warning, not an error: a difference is something to explain before
 -- switch-over, not a reason to stop the build. Differing groups are stored
 -- in <target schema>_dbt_test__audit.assert_fact_labour_matches_legacy.
--- Social economy is added at step 3 of the refactor, with
--- fact_social_economy, excluding the 813 lfsa_egan22d rows.
+-- Social economy is compared in assert_fact_social_economy_matches_legacy.sql.
 
 {{ config(severity='warn') }}
 

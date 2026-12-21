@@ -1,7 +1,9 @@
 # Temporary. The tables that database/build_db.py still maintains in
-# aiccon_data, read only by the parity test
-# (tests/assert_fact_labour_matches_legacy.sql). Deleted at switch-over,
-# with the test, in the commit that retires the integrity checks.
+# aiccon_data, read only by the parity tests
+# (tests/assert_fact_labour_matches_legacy.sql and
+# tests/assert_fact_social_economy_matches_legacy.sql) and the analysis
+# analyses/se_profile_legacy.sql. Deleted at switch-over, with them, in the
+# commit that retires the integrity checks.
 #
 # dbt reads source definitions only from folders in model-paths, hence
 # this folder, although no staging model reads these tables.
@@ -19,6 +21,13 @@ sources:
           Labour facts keyed on geo_key, time_key, source_key and
           indicator_key. time_key always points at the annual row of
           dim_time; the actual period is in period_label.
+      - name: fact_social_economy
+        description: >
+          Social-economy facts keyed on geo_key, time_key, source_key and
+          indicator_key. No period label: every dataset is annual, and
+          time_key points at the row of dim_time for the year.
+      - name: dim_time
+        description: time_key to year (annual rows only).
       - name: dim_geography
         description: geo_key to nuts_code.
       - name: dim_indicator

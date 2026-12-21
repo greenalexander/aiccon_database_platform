@@ -135,6 +135,141 @@ models:
         data_tests:
           - accepted_values:
               arguments: {values: [true], quote: false}
+      - name: territory_in_seed
+        description: >
+          False when an Italian nuts_code is missing from nuts_istat.csv or
+          another code is missing from countries.csv: dim_geography would
+          then have no row for it.
+        data_tests:
+          - accepted_values:
+              arguments: {values: [true], quote: false}
+
+  - name: int_social_economy
+    description: >
+      In-scope social-economy observations, lfsa_egan22d excluded, with
+      gender, age and education harmonised and is_total flags. The blocking
+      tests that are about content (datasets, row floor, value bounds) look
+      at the Eurostat rows only: the ISTAT surveys are affected by the
+      merge issue and no mart uses them, so a change there should not stop
+      the Eurostat marts from being rebuilt.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns:
+              - dataset_code
+              - nuts_code
+              - period_code
+              - indicator_code
+              - unit
+              - nace_code
+              - gender
+              - age_group
+              - education
+              - volunteering_form
+              - activity_type
+              - years_active
+              - labour_status
+              - household_size
+              - econ_resources
+              - org_sector
+              - org_type
+              - motivation
+              - personal_impact
+              - multi_membership
+      # About 90% of the 1,374 Eurostat rows (21 December 2026).
+      - min_row_count:
+          arguments:
+            min_rows: 1230
+          config:
+            where: "provider = 'eurostat'"
+
+    columns:
+      - name: dataset_code
+        description: >
+          The two Eurostat datasets must be present (they feed the marts);
+          a missing ISTAT dataset only warns. The lists mirror
+          ISTAT_DATASET_META and EUROSTAT_DATASET_META in
+          merge_social_economy.py, less lfsa_egan22d and less VOLON1_4 and
+          VOLON1_5, which the merge issue removes; update them together.
+        data_tests:
+          - contains_values:
+              name: int_social_economy_has_eurostat_datasets
+              arguments:
+                values: ['nama_10r_3empers', 'sbs_r_nuts2021']
+          - contains_values:
+              name: int_social_economy_has_istat_datasets
+              arguments:
+                values:
+                  - '85_84_DF_DCSA_VOLON1_1'
+                  - '85_84_DF_DCSA_VOLON1_2'
+                  - '85_84_DF_DCSA_VOLON1_3'
+                  - '85_84_DF_DCSA_VOLON1_6'
+                  - '85_171_DF_DCSA_VOLON_ORG1_1'
+                  - '85_171_DF_DCSA_VOLON_ORG1_2'
+                  - '85_171_DF_DCSA_VOLON_ORG1_3'
+                  - '85_171_DF_DCSA_VOLON_ORG1_4'
+                  - '83_63_DF_DCCV_AVQ_PERSONE_129'
+                  - '83_63_DF_DCCV_AVQ_PERSONE_130'
+                  - '83_63_DF_DCCV_AVQ_PERSONE_131'
+                  - '83_63_DF_DCCV_AVQ_PERSONE_132'
+              config:
+                severity: warn
+      - name: indicator_code
+        data_tests:
+          - contains_values:
+              arguments:
+                values: ['n_employed', 'n_local_units']
+      - name: value
+        description: >
+          Bounded by unit for Eurostat rows. The ISTAT rows are not
+          bounded: the merge issue mixes counts and thousands into series
+          labelled percentage (values up to 3,153 on 21 December 2026).
+        data_tests:
+          - values_within_bounds:
+              arguments:
+                unit_column: unit
+                bounds:
+                  thousands_persons: [0, 100000]
+                  count: [0, null]
+              config:
+                where: "provider = 'eurostat'"
+      - name: extracted_at
+        data_tests:
+          - recent_by_group:
+              arguments:
+                group_column: dataset_code
+                max_age_days: 45
+              config:
+                severity: warn
+      - name: gender
+        data_tests:
+          - not_null: {config: {where: "gender_source is not null"}}
+      - name: age_group
+        data_tests:
+          - not_null: {config: {where: "age_group_source is not null"}}
+      - name: education
+        data_tests:
+          - not_null: {config: {where: "education_source is not null"}}
+      - name: indicator_in_seed
+        data_tests:
+          - accepted_values:
+              arguments: {values: [true], quote: false}
+      - name: period_in_calendar
+        data_tests:
+          - accepted_values:
+              arguments: {values: [true], quote: false}
+      - name: source_in_seed
+        data_tests:
+          - accepted_values:
+              arguments: {values: [true], quote: false}
+      - name: nace_in_seed
+        data_tests:
+          - accepted_values:
+              arguments: {values: [true], quote: false}
+      - name: territory_in_seed
+        data_tests:
+          - accepted_values:
+              arguments: {values: [true], quote: false}
 
   - name: int_breakdown_labels
     description: >

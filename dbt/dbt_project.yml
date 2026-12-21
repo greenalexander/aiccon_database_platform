@@ -57,6 +57,10 @@ seeds:
       +column_types:
         indicator_code: string
         headline_age_group: string
+    countries:
+      +column_types:
+        country_code: string
+        is_eu27: bool
     breakdown_codes:
       +column_types:
         source_code: string
