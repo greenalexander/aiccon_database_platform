@@ -8,6 +8,12 @@
 -- is_headline marks the one row per dataset, territory and period that a
 -- headline figure should use: every breakdown at its total and the age band
 -- declared for the indicator in indicators.csv.
+--
+-- The *_in_seed and *_in_calendar flags record whether a code was found in
+-- its reference table. They are tested here, in a view, so that a failure
+-- stops fact_labour from being rebuilt and the table keeps its last good
+-- contents. A test on fact_labour itself would run only after the table had
+-- already been replaced.
 
 {% set breakdowns = ['gender', 'age_group', 'education', 'citizenship',
                      'adjustment', 'unemployment_duration'] %}
@@ -46,6 +52,8 @@ joined as (
         ind.headline_age_group,
         ind.indicator_code is not null                  as indicator_in_seed,
         cal.period_code is not null                     as period_in_calendar,
+        src.dataset_code is not null                    as source_in_seed,
+        (s.nace_code is null or nace.nace_code is not null) as nace_in_seed,
         s.value,
         s.extracted_at
 
@@ -61,6 +69,11 @@ joined as (
     left join {{ ref('dim_time') }} as cal
         on  cal.period_code = s.period_label
         and cal.frequency   = s.frequency
+    left join {{ ref('stg_domain_sources') }} as src
+        on  src.dataset_code = s.dataset_code
+        and src.provider     = s.provider
+    left join {{ ref('nace_labels') }} as nace
+        on nace.nace_code = s.nace_code
 
 )
 
