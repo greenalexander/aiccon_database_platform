@@ -6,7 +6,7 @@ Handles writing files to Google Cloud Storage.
 GCS is the intermediate storage layer between pipeline stages. Raw parquet
 files land in raw/{domain}/, processed parquet files in processed/{domain}/,
 and the pipeline log in database/. BigQuery is loaded separately by
-database/build_db.py.
+database/load_raw.py.
 
 This module provides:
 - A function to upload a raw parquet to the raw/ layer
