@@ -79,10 +79,13 @@ def test_fallback_model_used_when_primary_fails(monkeypatch):
     assert "Forze di lavoro" in r["text"]
 
 
-def test_template_used_when_both_rejected(monkeypatch):
-    monkeypatch.setattr(ov, "call_model", _stub(["Ci sono 3 dataset.", "Tutto bene."]))
+def test_template_used_when_every_model_rejected(monkeypatch):
+    # One rejected paragraph per model in the fallback list, however long it is.
+    n_models = len(ov.DEFAULTS["models"])
+    rejected = (["Ci sono 3 dataset.", "Tutto bene."] * n_models)[:n_models]
+    monkeypatch.setattr(ov, "call_model", _stub(rejected))
     r = ov.write_overview(FACTS, LABELS, client=object())
-    assert r["source"] == "template" and len(r["attempts"]) == 2
+    assert r["source"] == "template" and len(r["attempts"]) == n_models
     assert r["text"].startswith("Riepilogo dell'aggiornamento")
 
 
