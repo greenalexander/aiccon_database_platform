@@ -15,6 +15,16 @@
 --   fact_social_economy about 38,759: Eurostat 1,661, ISTAT about 37,098
 --     (AVQ 34,282, VOLON1 2,348, VOLON_ORG1 468); 16 datasets;
 --   mart_se_employment_eu 109; mart_se_local_units_regional 540.
+-- Volunteering and association marts (phase 2c, dev build of 22 December
+-- 2026, same extraction):
+--   mart_se_volunteering 921 rows (VOLON1 687, VOLON_ORG1 234), 864 main
+--     rows, 42 nested and 12 with nested codes; values: thousands 515, rate
+--     516, share 171, hours 573 and 573, organised 234 and 234 (2,816, as
+--     the fact); no thousands for the TOTAL form;
+--   mart_se_association 17,163 rows, 16,779 main rows, 1,152 nested and 288
+--     with nested codes; values: per 100 17,153, thousands 17,129 (34,282,
+--     as the fact);
+--   status_legend 17.
 -- Flagged rows were not predicted. Row counts change with every new
 -- extraction.
 
@@ -80,4 +90,73 @@ from {{ ref('mart_se_local_units_regional') }}
 union all
 select 20, 'mart_se_local_units_regional zero values', countif(value = 0)
 from {{ ref('mart_se_local_units_regional') }}
+union all
+select 21, 'mart_se_volunteering', count(*)
+from {{ ref('mart_se_volunteering') }}
+union all
+select 22, 'mart_se_volunteering main rows', countif(is_main_row)
+from {{ ref('mart_se_volunteering') }}
+union all
+select 23, 'mart_se_volunteering nested rows', countif(is_nested)
+from {{ ref('mart_se_volunteering') }}
+union all
+select 24, 'mart_se_volunteering rows with nested codes',
+       countif(has_nested)
+from {{ ref('mart_se_volunteering') }}
+union all
+select 25, 'mart_se_volunteering volunteers_thousands',
+       count(volunteers_thousands)
+from {{ ref('mart_se_volunteering') }}
+union all
+select 26, 'mart_se_volunteering volunteers_rate_pct',
+       count(volunteers_rate_pct)
+from {{ ref('mart_se_volunteering') }}
+union all
+select 27, 'mart_se_volunteering volunteers_share_pct',
+       count(volunteers_share_pct)
+from {{ ref('mart_se_volunteering') }}
+union all
+select 28, 'mart_se_volunteering hours_total_thousands_4w',
+       count(hours_total_thousands_4w)
+from {{ ref('mart_se_volunteering') }}
+union all
+select 29, 'mart_se_volunteering hours_average_4w',
+       count(hours_average_4w)
+from {{ ref('mart_se_volunteering') }}
+union all
+select 30, 'mart_se_volunteering org_volunteers_thousands',
+       count(org_volunteers_thousands)
+from {{ ref('mart_se_volunteering') }}
+union all
+select 31, 'mart_se_volunteering org_volunteers_share_pct',
+       count(org_volunteers_share_pct)
+from {{ ref('mart_se_volunteering') }}
+union all
+select 32, 'mart_se_volunteering thousands for the TOTAL form',
+       countif(volunteering_form = 'TOTAL' and volunteers_thousands is not null)
+from {{ ref('mart_se_volunteering') }}
+union all
+select 33, 'mart_se_association', count(*)
+from {{ ref('mart_se_association') }}
+union all
+select 34, 'mart_se_association main rows', countif(is_main_row)
+from {{ ref('mart_se_association') }}
+union all
+select 35, 'mart_se_association nested rows', countif(is_nested)
+from {{ ref('mart_se_association') }}
+union all
+select 36, 'mart_se_association rows with nested codes',
+       countif(has_nested)
+from {{ ref('mart_se_association') }}
+union all
+select 37, 'mart_se_association persons_per_100',
+       count(persons_per_100)
+from {{ ref('mart_se_association') }}
+union all
+select 38, 'mart_se_association persons_thousands',
+       count(persons_thousands)
+from {{ ref('mart_se_association') }}
+union all
+select 39, 'status_legend', count(*)
+from {{ ref('status_legend') }}
 order by position

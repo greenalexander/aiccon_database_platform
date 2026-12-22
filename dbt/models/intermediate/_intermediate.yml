@@ -394,3 +394,20 @@ models:
       - unique_combination:
           arguments:
             columns: [breakdown, code]
+
+  - name: int_nested_codes
+    description: >
+      One row per dataset, breakdown and code of fact_social_economy, with
+      whether the code's parent (is_nested) or its children (has_nested) are
+      published in the same dataset. Used by mart_se_volunteering and
+      mart_se_association. Education is not flagged: ED0-2, the parent of
+      ED0-1 and ED2, is not published by the ISTAT surveys.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [dataset_code, breakdown, code]
+    columns:
+      - name: is_nested
+        data_tests: [not_null]
+      - name: has_nested
+        data_tests: [not_null]
