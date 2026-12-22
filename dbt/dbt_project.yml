@@ -68,6 +68,17 @@ seeds:
         is_total: bool
         age_from: int64
         age_to: int64
+        parent_code: string
+    indicator_map:
+      +column_types:
+        data_type: string
+        measure: string
+        istat_unit_mult: string
+        category_breakdown: string
+        category_unit: string
+    status_flags:
+      +column_types:
+        flag: string
 
 # Every test writes its failing rows to a table in
 # <target schema>_dbt_test__audit (dev_dbt_test__audit locally,

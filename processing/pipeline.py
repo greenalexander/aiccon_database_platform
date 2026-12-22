@@ -4,18 +4,21 @@ processing/pipeline.py
 Orchestrates the processing stage of the aiccon-data pipeline.
 
 For each active domain it:
-    1. Loads raw parquet files from GCS raw layer
-    2. Harmonises geography, legal form, and NACE codes
-    3. Merges sources with priority resolution
-    4. Writes a single processed parquet to GCS processed layer
+    1. Loads the latest raw parquet file of each dataset from the GCS raw layer
+    2. Harmonises geography and labels NACE codes, keeping every dimension
+       and the source codes (processing/integrate/common.py)
+    3. Stacks the datasets without de-duplicating, and fails if two rows of a
+       dataset share every dimension or a raw file has an undeclared column
+    4. Writes a single processed parquet to GCS processed layer; a failed
+       domain writes nothing, so the previous processed file stays the latest
 
 Currently implemented domains:
     - social_economy  ← active
     - labour          ← active
 
 Adding a new domain later:
-    1. Write processing/integrate/merge_{domain}.py following the same
-       pattern as merge_social_economy.py / merge_labour.py
+    1. Write processing/integrate/merge_{domain}.py: a DomainSpec (datasets
+       and dimensions) passed to merge_domain(), as in merge_labour.py
     2. Import its merge function here and add it to DOMAIN_PROCESSORS below
     3. Enable the domain in config/settings.yaml
 

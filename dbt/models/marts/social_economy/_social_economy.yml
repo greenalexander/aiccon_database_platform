@@ -1,15 +1,16 @@
 models:
   - name: fact_social_economy
     description: >
-      One row per in-scope social-economy observation: Eurostat employment
+      One row per in-scope social-economy observation. Eurostat employment
       (nama_10r_3empers) and local units (sbs_r_nuts2021), national for
-      every country and at every level for Italy, and the ISTAT volunteering
-      and association surveys for Italy. Annual. Joins to dim_source on
+      every country and at every level for Italy; ISTAT volunteering
+      (VOLON1), organised volunteering (VOLON_ORG1) and associationism
+      (AVQ_PERSONE) for Italy, every data type and measure as its own row
+      since the merge fix (December 2026). Annual. Joins to dim_source on
       dataset_code, dim_indicator on indicator_code, dim_time on
-      period_code and dim_geography on nuts_code. The ISTAT rows are
-      affected by the merge issue (decisions.md, 2026-11-02): several
-      indicators per dataset were collapsed into one, so their values and
-      units cannot be relied on. lfsa_egan22d is in fact_labour only.
+      period_code and dim_geography on nuts_code. Every breakdown is
+      harmonised and flagged with is_total; rates and shares must not be
+      summed across breakdowns. lfsa_egan22d is in fact_labour only.
     data_tests:
       - unique_combination:
           arguments:
@@ -27,13 +28,15 @@ models:
               - activity_type
               - years_active
               - labour_status
+              - labour_status_b
               - household_size
               - econ_resources
+              - municipality_type
+              - multi_membership
               - org_sector
               - org_type
               - motivation
               - personal_impact
-              - multi_membership
 
     columns:
       - name: dataset_code
@@ -43,15 +46,25 @@ models:
         description: istat or eurostat.
         data_tests: [not_null]
       - name: indicator_code
-        description: Key to dim_indicator.
+        description: Key to dim_indicator. One indicator can come in two units (D1).
         data_tests: [not_null]
       - name: unit
+        description: >
+          What the value measures: thousands_persons, count, percentage (of
+          the population with the same characteristics), per_100_persons,
+          percentage_of_volunteers, percentage_of_org_volunteers,
+          thousands_hours_4w, hours_per_volunteer_4w. In VOLON1_2 and
+          VOLON1_3 the base changes with the row: the total of the dataset's
+          own breakdown is a population rate, the other rows are shares of
+          volunteers.
         data_tests: [not_null]
       - name: period_code
         description: The year as a string; key to dim_time (annual rows).
         data_tests: [not_null]
       - name: nuts_code
-        description: Key to dim_geography.
+        description: >
+          Key to dim_geography. Rows by municipality type (VOLON1_6,
+          AVQ_PERSONE_132) have Italy as their territory.
         data_tests: [not_null]
       - name: nace_code
         description: >
@@ -60,11 +73,28 @@ models:
       - name: gender
         description: Harmonised as in fact_labour (T, M, F); NULL when the dataset has no sex breakdown.
       - name: age_group
-        description: Harmonised as in fact_labour; no age band is a total.
+        description: >
+          Harmonised as in fact_labour; no age band is a total. Y_GE14 and
+          Y_GE15 are the bases of the associationism and volunteering
+          surveys.
       - name: education
-        description: Harmonised as in fact_labour (ISCED groups, TOTAL).
+        description: >
+          Harmonised as in fact_labour (ISCED groups, TOTAL); ED0-1 and ED2
+          are nested in ED0-2.
+      - name: volunteering_form
+        description: >
+          Survey breakdowns (volunteering_form to personal_impact): ISTAT's
+          codes, totals as TOTAL; labels and parent codes in
+          int_breakdown_labels. municipality_type has no total code: NULL is
+          the total.
       - name: value
         data_tests: [not_null]
+      - name: status
+        description: >
+          Observation status as the provider writes it (Eurostat p
+          provisional, b break in series, e estimated; ISTAT none in December
+          2026). NULL for a normal value. The status_flags seed explains
+          each code.
       - name: extracted_at
         description: When the observation was extracted from the provider's API.
         data_tests: [not_null]
@@ -131,4 +161,217 @@ models:
       - name: year
         data_tests: [not_null]
       - name: value
+        data_tests: [not_null]
+
+  - name: mart_se_volunteering
+    description: >
+      Volunteering in Italy in 2013 and 2023, ISTAT (VOLON1 and VOLON_ORG1),
+      every measure as a column with its own status column. One row per
+      dataset, year, territory and combination of breakdowns. The same
+      totals are published in several datasets: keep is_main_row true unless
+      a visual is filtered to one dataset. A column is NULL where ISTAT does
+      not publish the figure.
+    data_tests:
+      # Nothing is built from this mart, so its tests raise an alarm but
+      # cannot keep last month's table: the blocking tests are on
+      # int_social_economy.
+      - unique_combination:
+          name: mart_se_volunteering_grain
+          arguments:
+            columns:
+              - dataset_code
+              - year
+              - nuts_code
+              - gender
+              - age_group
+              - education
+              - volunteering_form
+              - activity_type
+              - years_active
+              - labour_status
+              - household_size
+              - econ_resources
+              - municipality_type
+              - multi_membership
+              - org_sector
+              - org_type
+              - motivation
+              - personal_impact
+      - unique_combination:
+          name: mart_se_volunteering_main_row_unique
+          arguments:
+            columns:
+              - year
+              - nuts_code
+              - gender
+              - age_group
+              - education
+              - volunteering_form
+              - activity_type
+              - years_active
+              - labour_status
+              - household_size
+              - econ_resources
+              - municipality_type
+              - multi_membership
+              - org_sector
+              - org_type
+              - motivation
+              - personal_impact
+          config:
+            where: "is_main_row"
+      # About 90% of 921 rows (dev build of 22 December 2026).
+      - min_row_count:
+          arguments:
+            min_rows: 828
+    columns:
+      - name: year
+        description: Survey year, 2013 or 2023; ISTAT considers the two comparable (P4).
+        data_tests:
+          - not_null
+          - contains_values:
+              arguments: {values: ['2013', '2023']}
+      - name: nuts_code
+        description: Key to dim_geography. Rows by municipality type have Italy as their territory (D5).
+        data_tests: [not_null]
+      - name: nuts_name_en
+        data_tests: [not_null]
+      - name: volunteers_thousands
+        description: >
+          Volunteers aged 15 and over, thousands. Published for direct and
+          organised volunteering only, never for the TOTAL form; the two
+          must not be added, as one person can do both (rates in 2023: 4.9
+          and 6.2, total 9.1).
+      - name: volunteers_rate_pct
+        description: Volunteers per 100 people aged 15 and over with the same characteristics.
+      - name: volunteers_share_pct
+        description: >
+          Share of all volunteers with the same form and sex: the categories
+          of activity_type (VOLON1_2) and years_active (VOLON1_3) only.
+      - name: hours_total_thousands_4w
+        description: >
+          Hours volunteered in the past four weeks, thousands. ISTAT gives no
+          multiplier; thousands confirmed by Alexander (P3).
+      - name: hours_average_4w
+        description: Hours per volunteer in the past four weeks. An average, never summed.
+      - name: org_volunteers_thousands
+        description: >
+          Volunteers through a group or organisation, thousands (VOLON_ORG1).
+          Its totals can differ slightly from ORGVOL in volunteers_thousands.
+      - name: org_volunteers_share_pct
+        description: >
+          Share of volunteers through a group or organisation (VOLON_ORG1).
+          Another base than the other percentages. By motivation and impact
+          it adds to more than 100.
+      - name: is_main_row
+        description: >
+          True on one row per distinct cell (the lowest dataset code among
+          those that publish it), false on its repeats.
+        data_tests: [not_null]
+      - name: is_nested
+        description: >
+          The row's code is part of another published in the same dataset
+          (1_SPORT in sector 1). Leave these rows out for the coarse
+          categories.
+        data_tests: [not_null]
+      - name: has_nested
+        description: >
+          The row's code contains others published in the same dataset
+          (sector 1). Leave these rows out for the detailed categories.
+        data_tests: [not_null]
+      - name: is_all_ages
+        description: Age 15 and over; true for VOLON_ORG1, which has no age.
+        data_tests: [not_null]
+
+  - name: mart_se_association
+    description: >
+      Participation in associations in Italy, yearly from 2010, ISTAT
+      Aspetti della vita quotidiana (AVQ_PERSONE_129 to 132): six
+      activities, each as a rate per 100 people and in thousands, with a
+      status column each. One row per dataset, year, territory, activity and
+      combination of breakdowns. The same totals are published in several
+      datasets: keep is_main_row true unless a visual is filtered to one
+      dataset. The activities overlap and must not be added.
+    data_tests:
+      - unique_combination:
+          name: mart_se_association_grain
+          arguments:
+            columns:
+              - dataset_code
+              - year
+              - nuts_code
+              - indicator_code
+              - gender
+              - age_group
+              - education
+              - labour_status_b
+              - municipality_type
+      - unique_combination:
+          name: mart_se_association_main_row_unique
+          arguments:
+            columns:
+              - year
+              - nuts_code
+              - indicator_code
+              - gender
+              - age_group
+              - education
+              - labour_status_b
+              - municipality_type
+          config:
+            where: "is_main_row"
+      # About 90% of 17,163 rows (dev build of 22 December 2026).
+      - min_row_count:
+          arguments:
+            min_rows: 15430
+    columns:
+      - name: year
+        data_tests: [not_null]
+      - name: nuts_code
+        description: Key to dim_geography. Rows by municipality type have Italy as their territory (D5).
+        data_tests: [not_null]
+      - name: nuts_name_en
+        data_tests: [not_null]
+      - name: indicator_code
+        description: The activity, done in the last 12 months (D3).
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: &activities
+                  - 'assoc_volunteer_work'
+                  - 'assoc_other_unpaid_work'
+                  - 'assoc_cultural_meetings'
+                  - 'assoc_civic_meetings'
+                  - 'union_unpaid_work'
+                  - 'assoc_donations'
+          - contains_values:
+              arguments:
+                values: *activities
+      - name: indicator_label_en
+        data_tests: [not_null]
+      - name: persons_per_100
+        description: People who did the activity, per 100 people with the same characteristics. NULL in a few cells where ISTAT gives only the thousands.
+      - name: persons_thousands
+        description: People who did the activity, thousands. NULL in a few cells where ISTAT gives only the rate.
+      - name: is_main_row
+        description: >
+          True on one row per distinct cell (the lowest dataset code among
+          those that publish it), false on its repeats.
+        data_tests: [not_null]
+      - name: is_nested
+        description: >
+          The row's code is part of another published in the same dataset
+          (labour status 1A in 1). Leave these rows out for the coarse
+          categories.
+        data_tests: [not_null]
+      - name: has_nested
+        description: >
+          The row's code contains others published in the same dataset
+          (labour status 1). Leave these rows out for the detailed
+          categories.
+        data_tests: [not_null]
+      - name: is_all_ages
+        description: >
+          The whole survey population: Y_GE14, or Y_GE15 in AVQ_PERSONE_131.
+          Two different bases, so choose one age_group.
         data_tests: [not_null]

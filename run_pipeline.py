@@ -10,11 +10,17 @@ Single entry point for the full aiccon-data pipeline.
            GCS: aiccon-data/raw/{domain}/. Each file is date-stamped so
            you accumulate monthly snapshots of the source data.
 
-  process  Reads the raw parquet files from GCS, harmonises geography
-           (NUTS codes), legal forms, and NACE labels, merges sources
-           with priority rules, and writes a single cleaned parquet to
-           GCS: aiccon-data/processed/{domain}/. This is the step that
-           uses the mapping tables in processing/mappings/.
+  process  Reads the raw parquet files from GCS, adds NUTS codes and NACE
+           labels, and stacks every dataset of the domain into a single
+           parquet in GCS: aiccon-data/processed/{domain}/. Lossless: every
+           dimension is kept and nothing is de-duplicated; it fails if two
+           rows of a dataset share every dimension or a raw file has an
+           undeclared column. Choices between datasets, editions and units
+           are made in dbt. Uses the mapping tables in processing/mappings/.
+
+  Test runs: AICCON_GCS_PREFIX and AICCON_RAW_DATASET (see load_config() in
+           ingestion/loaders/base_loader.py) send every GCS and raw-table
+           write elsewhere, e.g. aiccon-data-test/ and dev_raw.
 
   database Loads each domain's latest processed parquet from GCS into its
            raw table in BigQuery (aiccon_raw.raw_{domain}), unchanged, via

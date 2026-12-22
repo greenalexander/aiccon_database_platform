@@ -3,16 +3,21 @@ ingestion/api_sources/social_economy/eurostat.py
 
 Fetches social economy relevant data from the Eurostat SDMX-JSON API.
 
-Datasets fetched (configured in config/settings.yaml):
+Datasets fetched (defined in this module, not in config/settings.yaml):
     - nama_10r_3empers  : Regional employment by NACE activity (NUTS2)
-    - bd_enace2_r3      : Enterprises by NACE and region (NUTS2)
+    - sbs_r_nuts2021    : Local units by NACE and region (NUTS2)
+
+lfsa_egan22d (employment by detailed NACE) is fetched by the labour domain
+only (ingestion/api_sources/labour/eurostat_labour.py); the social-economy
+copy was dropped in the merge fix (December 2026), because its merge
+lost sex and age and dbt used only the labour copy.
 
 Eurostat API reference:
     https://wikis.ec.europa.eu/display/EUROSTATHELP/API+Statistics+-+data+query
 
 Output:
     One parquet file per dataset written to:
-    {SHAREPOINT_ROOT}/aiccon-data/raw/social_economy/
+    GCS: aiccon-data/raw/social_economy/
 
 Run directly to fetch all configured datasets:
     python -m ingestion.api_sources.social_economy.eurostat
@@ -42,7 +47,6 @@ EUROSTAT_BASE = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/
 
 # NACE codes relevant to the social economy
 SOCIAL_ECONOMY_NACE_AGG = ["O-U"]
-SOCIAL_ECONOMY_NACE_NAGG = ["P85", "Q86","Q87","Q88", "S94", "S96"]
 
 # First year fetched. Each request asks for every year from this one to the
 # latest Eurostat has published (the sinceTimePeriod parameter of the
@@ -91,6 +95,13 @@ def parse_eurostat_response(data: dict, dataset_code: str) -> pd.DataFrame:
         logger.warning(f"{dataset_code}: API returned zero observations.")
         return pd.DataFrame()
 
+    # Observation flags (e = estimated, p = provisional, b = break in series,
+    # ...) are keyed by the same flat index as the values. Observations
+    # without a flag are absent from it.
+    status = data.get("status") or {}
+    if not isinstance(status, dict):
+        status = {}
+
     # Build ordered list of dimension names and their code→label maps
     dim_names = list(dims.keys())
     dim_sizes = [len(dims[d]["category"]["index"]) for d in dim_names]
@@ -132,6 +143,7 @@ def parse_eurostat_response(data: dict, dataset_code: str) -> pd.DataFrame:
             if label and label != code:
                 row[f"{name}_label"] = label
         row["value"] = obs_value
+        row["obs_status"] = status.get(flat_idx_str)
         rows.append(row)
 
     df = pd.DataFrame(rows)
@@ -276,44 +288,6 @@ def fetch_regional_employment(session, config: dict) -> pd.DataFrame:
     df.attrs["description"] = "Regional employment by NACE (NUTS2), thousands of persons"
     return df
 
-def fetch_national_employment(session, config: dict) -> pd.DataFrame:
-    """
-    Fetch lfsa_egan22d: Employed persons by detailed economic activity (NACE Rev. 2 two-digit level).
-
-    Covers employment (thousands of persons) by NACE Rev.2 detailed sections
-    at NUTS0 (national) level only.
-
-    Fetched one NACE code at a time to stay under Eurostat's 413 size limit.
-
-    Notes
-    -----
-    - Unit THS_PER = thousands of persons employed.
-    """
-    dataset_code = "lfsa_egan22d"
-    logger.info(f"Fetching {dataset_code} (paginating by NACE code)")
-
-    df = fetch_dataset_paginated(
-        session,
-        dataset_code,
-        base_filters={
-            "nace_r2": SOCIAL_ECONOMY_NACE_NAGG,  # paginate on this dimension
-            "unit": ["THS_PER"],              # thousands of persons
-            "sinceTimePeriod": SINCE_PERIOD,
-        },
-        paginate_on="nace_r2",
-    )
-
-    if df.empty:
-        return df
-    
-    if "geo" in df.columns:
-        df["nuts_level"] = df["geo"].str.len().map({2: 0, 3: 1, 4: 2, 5: 3})
-
-    df.attrs["dataset_code"] = dataset_code
-    df.attrs["description"] = "Regional employment by NACE (NUTS2), thousands of persons"
-    return df
-
-
 def fetch_enterprises_by_nace(session, config: dict) -> pd.DataFrame:
     """
     Fetch sbs_r_nuts2021: Number of local units by NACE and NUTS2 region.
@@ -373,10 +347,6 @@ class EurostatSocialEconomyLoader(BaseLoader):
         # 1. Regional employment by NACE (primary comparative dataset)
         df_emp = fetch_regional_employment(self.session, self.config)
         results.append(df_emp)
-
-        # 1.5. National employment by NACE (for comparison and to fill gaps in regional data)
-        df_emp_nat = fetch_national_employment(self.session, self.config)
-        results.append(df_emp_nat)
 
         # 2. Enterprises by NACE and region
         df_ent = fetch_enterprises_by_nace(self.session, self.config)

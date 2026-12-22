@@ -39,3 +39,22 @@ models:
     columns:
       - name: dataset_code
         data_tests: [unique, not_null]
+
+  - name: status_legend
+    description: >
+      What each observation status flag means, by provider: a copy of the
+      status_flags seed for PowerBI, which reads the marts only. To be shown
+      beside a visual, not related to other tables: Eurostat combines
+      letters (bdu), and PowerBI ignores case, so p and P would be one key.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [provider, flag]
+    columns:
+      - name: provider
+        data_tests: [not_null]
+      - name: flag
+        description: Eurostat one letter (a status can combine several); ISTAT a whole code, written in lower case in its data.
+        data_tests: [not_null]
+      - name: label_en
+        data_tests: [not_null]

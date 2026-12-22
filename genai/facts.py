@@ -174,7 +174,10 @@ def build_facts(fs, config: dict, month: str) -> dict:
         rec["datasets"] = [
             compare_dataset(code, code in expected, prev.get(code), curr.get(code),
                             has_previous_file=prev_month is not None)
-            for code in sorted(expected | curr.keys() | prev.keys())
+            # A dataset only in the previous file and no longer expected was
+            # removed on purpose (e.g. lfsa_egan22d from social economy in
+            # December 2026), so it is not reported as missing.
+            for code in sorted(expected | curr.keys() | (prev.keys() & expected))
         ]
         domain_facts.append(rec)
 

@@ -7,6 +7,11 @@
 -- provider, breakdown_codes maps source codes to harmonised codes one to
 -- one, so provider plus harmonised code gives the source code back.
 --
+-- status is the observation flag as the provider writes it (Eurostat
+-- letters such as bdu, ISTAT codes such as p); the status_flags seed says
+-- what each means. edition is set for FORZLVMENS1_1 only: the release the
+-- value comes from, the latest for each observation.
+--
 -- Built as a table. dbt build only rebuilds it when every test on
 -- int_labour has passed, so a failing check leaves last month's table.
 
@@ -38,8 +43,11 @@ select
     is_total_nace,
     is_headline,
 
-    -- measure and provenance
+    -- measure, its status and provenance
     value,
+    status,
+    edition,
+    edition_date,
     extracted_at
 
 from {{ ref('int_labour') }}

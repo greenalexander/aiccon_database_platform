@@ -1,16 +1,17 @@
 indicator_code,label_it,label_en,unit_default,headline_age_group,notes
-volunteering_rate,Tasso di volontariato,Volunteering rate,mixed,,"Dataset VOLON1_1 contains multiple data_types; check the unit column per row. Affected by the merge issue (2026-11-02)."
-volunteering_activity_share,Quota per tipo di attività,Share by activity type,percentage,,
-volunteering_years_share,Quota per anni di attività,Share by years active,percentage,,
-org_volunteering_sector_share,Quota volontariato organizzato per settore,Organised volunteering share by sector,percentage,,
-org_volunteering_orgtype_share,Quota per tipo organizzazione,Organised volunteering share by org type,percentage,,
-org_volunteering_motivation_share,Quota per motivazione,Volunteering share by motivation,percentage,,
-org_volunteering_impact_share,Quota per impatto personale,Volunteering share by personal impact,percentage,,
-association_membership_rate,Tasso di associazionismo,Association membership rate,percentage,,
-n_employed,Occupati,Employed persons,thousands_persons,,"Eurostat: THS or THS_PER. ISTAT: absolute count from LFS."
+n_employed,Occupati,Employed persons,thousands_persons,,"Eurostat lfsa_egan22d (THS_PER, labour domain) and nama_10r_3empers (THS, wstatus EMP, social economy)."
 n_local_units,Unità locali,Local units,count,,"From sbs_r_nuts2021, indic_sbs=LOC_NR"
-labour_force,Forze di lavoro,Labour force,thousands_persons,,"ISTAT FORZLVMENS1_1: employed plus unemployed aged 15+, monthly, national only. Several editions per observation (merge issue)."
-employment_rate,Tasso di occupazione,Employment rate,percentage,Y15-64,"ISTAT TAXOCCU1_5 (NUTS3); Eurostat lfst_r_lfe2emprtn (NUTS2 IT plus NUTS0 EU)"
-unemployment_rate,Tasso di disoccupazione,Unemployment rate,percentage,Y15-74,"ISTAT TAXDISOCCU1_5/6/8; Eurostat lfst_r_lfu3rt and lfst_r_lfur2gan"
+labour_force,Forze di lavoro,Labour force,thousands_persons,,"ISTAT FORZLVMENS1_1: employed plus unemployed aged 15+, monthly, national only. Every edition is loaded; int_labour keeps the latest edition of each observation."
+employment_rate,Tasso di occupazione,Employment rate,percentage,Y15-64,ISTAT TAXOCCU1_5 (NUTS3); Eurostat lfst_r_lfe2emprtn (NUTS2 IT plus NUTS0 EU)
+unemployment_rate,Tasso di disoccupazione,Unemployment rate,percentage,Y15-74,"ISTAT TAXDISOCCU1_8 (NUTS3), TAXDISOCCU1_6 (by education, NUTS2) and TAXDISOCCU1_5 (by detailed age, NUTS2), which publish the same regional totals; Eurostat lfst_r_lfu3rt and lfst_r_lfur2gan. mart_labour_rates_regional uses TAXDISOCCU1_8."
 inactivity_rate,Tasso di inattività,Inactivity rate,percentage,Y15-64,ISTAT TAXINATT1_5 (NUTS3)
-neet_rate,Quota NEET,NEET rate,percentage,Y15-29,"ISTAT NEET1_11 (NUTS2); NEET1_9 (macro-areas, citizenship only)"
+neet_rate,Quota NEET,NEET rate,percentage,Y15-29,"ISTAT NEET1_11 (NUTS2); NEET1_9 (macro-areas, by citizenship), which publishes the same totals by sex and age. mart_labour_rates_regional uses NEET1_11."
+volunteers,Volontari,Volunteers,,,"ISTAT Indagine sul volontariato (VOLON1_1 to 1_6), persons aged 15+ who volunteered: PGE15_UAAV (thousands_persons) and PGE15_UAPV (percentage of the population; percentage_of_volunteers on the category rows of VOLON1_2 and VOLON1_3). Survey years 2013 and 2023, comparable (ISTAT)."
+volunteer_hours,Ore di volontariato,Volunteer hours,,,"ISTAT VOLON1_1 to 1_6, hours volunteered in the past 4 weeks by persons aged 15+: HUA_15 total (thousands_hours_4w) and HAUA_15 average per volunteer (hours_per_volunteer_4w)."
+org_volunteers,Volontari in gruppi od organizzazioni,Volunteers through groups or organisations,,,"ISTAT VOLON_ORG1_1 to 1_4, persons aged 15+ who volunteered through a group or organisation: PGE15_UAGAV (thousands_persons) and PGE15_UAGPV (percentage_of_org_volunteers)."
+assoc_volunteer_work,Attività gratuite in associazioni di volontariato,Unpaid work for voluntary associations,,,"ISTAT Aspetti della vita quotidiana (AVQ_PERSONE_129 to 132), activity in the last 12 months, persons aged 14+ (15+ in AVQ_PERSONE_131; the base is in age_group). Two units: per_100_persons (HSC) and thousands_persons (THV). DATA_TYPE 14_/15_VOL_ASS."
+assoc_other_unpaid_work,Attività gratuite in associazioni non di volontariato,Unpaid work for associations other than voluntary associations,,,"ISTAT Aspetti della vita quotidiana (AVQ_PERSONE_129 to 132), activity in the last 12 months, persons aged 14+ (15+ in AVQ_PERSONE_131; the base is in age_group). Two units: per_100_persons (HSC) and thousands_persons (THV). DATA_TYPE 14_/15_NVOL_ASS."
+assoc_cultural_meetings,"Riunioni in associazioni culturali, ricreative o di altro tipo","Meetings of cultural, recreational or other associations",,,"ISTAT Aspetti della vita quotidiana (AVQ_PERSONE_129 to 132), activity in the last 12 months, persons aged 14+ (15+ in AVQ_PERSONE_131; the base is in age_group). Two units: per_100_persons (HSC) and thousands_persons (THV). DATA_TYPE 14_/15_CULTU_ASS."
+assoc_civic_meetings,"Riunioni in associazioni ecologiche, per i diritti civili, per la pace","Meetings of environmental, civil rights or peace associations",,,"ISTAT Aspetti della vita quotidiana (AVQ_PERSONE_129 to 132), activity in the last 12 months, persons aged 14+ (15+ in AVQ_PERSONE_131; the base is in age_group). Two units: per_100_persons (HSC) and thousands_persons (THV). DATA_TYPE 14_/15_ECO_ASS."
+union_unpaid_work,Attività gratuita per un sindacato,Unpaid work for a trade union,,,"ISTAT Aspetti della vita quotidiana (AVQ_PERSONE_129 to 132), activity in the last 12 months, persons aged 14+ (15+ in AVQ_PERSONE_131; the base is in age_group). Two units: per_100_persons (HSC) and thousands_persons (THV). DATA_TYPE 14_/15_FREE_UNION."
+assoc_donations,Versare soldi a un'associazione,Donations to an association,,,"ISTAT Aspetti della vita quotidiana (AVQ_PERSONE_129 to 132), activity in the last 12 months, persons aged 14+ (15+ in AVQ_PERSONE_131; the base is in age_group). Two units: per_100_persons (HSC) and thousands_persons (THV). DATA_TYPE 14_/15_MONE_ASS."

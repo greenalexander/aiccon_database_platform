@@ -42,7 +42,7 @@ Notes on the endpoint:
 
 Output:
     One parquet file per dataset written to:
-    {SHAREPOINT_ROOT}/aiccon-data/raw/social_economy/
+    GCS: aiccon-data/raw/social_economy/
 
 Run directly:
     python -m ingestion.api_sources.social_economy.istat
@@ -92,6 +92,11 @@ RENAME_MAP = {
     "tipo_associazione":  "association_type",
     "tipo_comune":        "municipality_type",
 }
+
+# First year requested for the ten volunteering dataflows (85_84_* and
+# 85_171_*). ISTAT's metadata declare 2013 to 2023 for them (checked 21
+# December 2026); the data fetched from 2015 held 2023 only.
+VOLUNTEERING_START = "2013"
 
 # Volunteering form codes for human-readable notes
 FORM_VOLUNT_LABELS = {
@@ -170,8 +175,17 @@ def fetch_istat_csv(
         logger.warning(f"{dataflow_id}: empty response body.")
         return _empty_result(dataflow_id)
 
+    # Every column is read as text, so codes keep their exact form: no
+    # leading zero is lost to an integer type, and codes such as "NA" stay
+    # codes instead of becoming missing values. Only the value is converted
+    # below. An empty field is the only thing read as missing.
     try:
-        df = pd.read_csv(io.StringIO(response.text), low_memory=False)
+        df = pd.read_csv(
+            io.StringIO(response.text),
+            dtype=str,
+            keep_default_na=False,
+            na_values=[""],
+        )
     except Exception as e:
         logger.warning(f"{dataflow_id}: CSV parse error — {e}")
         return _empty_result(dataflow_id)
@@ -180,14 +194,15 @@ def fetch_istat_csv(
     df.columns = [c.strip().lower() for c in df.columns]
     df = df.rename(columns={k: v for k, v in RENAME_MAP.items() if k in df.columns})
 
-    # Coerce value column to numeric; drop unflagged missing observations
+    # Coerce value column to numeric; drop observations without a value
     if "value" in df.columns:
         df["value"] = pd.to_numeric(df["value"], errors="coerce")
         df = df.dropna(subset=["value"])
 
-    # Drop SDMX bookkeeping columns that carry no analytical content
-    drop_cols = [c for c in df.columns if c in {"obs_status", "obs_conf", "obs_pre_break", "dataflow"}]
-    df = df.drop(columns=drop_cols, errors="ignore")
+    # Every dimension and attribute ISTAT returns is kept, observation flags
+    # (obs_status, obs_conf, obs_pre_break) included: processing decides what
+    # to carry. Only the dataflow column goes, which repeats dataset_code.
+    df = df.drop(columns=["dataflow"], errors="ignore")
 
     logger.info(f"{dataflow_id}: {len(df):,} observations loaded.")
     # Tag every result, empty or not, so BaseLoader.run() can name a dataset
@@ -219,23 +234,27 @@ def fetch_volunteering_by_age_gender(session) -> pd.DataFrame:
       - sex (1=male, 2=female, 9=total)
       - age group (Y15-24, Y25-34, Y35-44, Y45-54, Y55-64, Y65-74, Y_GE75, Y_GE15)
       - form of volunteering (ORGVOL, DIRVOL, TOTAL)
-      - data type: percentage (HAUA_15), estimated thousands (HUA_15),
-                   mean weekly hours (PGE15_UAPV), total volunteers abs (PGE15_UAAV)
+      - data type (from ISTAT's metadata, 21 December 2026): volunteers in
+        thousands (PGE15_UAAV), volunteers as a percentage of the population
+        aged 15+ (PGE15_UAPV), total hours (HUA_15) and average hours
+        (HAUA_15); units and base of the two hours measures to confirm
+        from the data.
 
     This is the primary KPI dataset for the dashboard and research output.
-    Annual. Reference year: 2023.
+    Annual. Reference years: 2023, and 2013 if ISTAT publishes it (the
+    dataflow declares 2013 to 2023).
     """
     df = fetch_istat_csv(
         session,
         dataflow_id="85_84_DF_DCSA_VOLON1_1",
-        start_period="2015",
+        start_period=VOLUNTEERING_START,
     )
     if not df.empty:
         df.attrs["dataset_code"] = "85_84_DF_DCSA_VOLON1_1"
         df.attrs["description"]  = "Volunteering rate by gender, age group, and form (organised / direct)"
-        df.attrs["key_metric"]   = "HAUA_15 = % of population ≥15 who volunteered"
+        df.attrs["key_metric"]   = "PGE15_UAPV = % of population aged 15+ who volunteered"
         df.attrs["form_labels"]  = FORM_VOLUNT_LABELS
-        df.attrs["start_period"] = "2015"
+        df.attrs["start_period"] = VOLUNTEERING_START
     return df
 
 
@@ -251,7 +270,7 @@ def fetch_volunteering_activity_type(session) -> pd.DataFrame:
     df = fetch_istat_csv(
         session,
         dataflow_id="85_84_DF_DCSA_VOLON1_2",
-        start_period="2015",
+        start_period=VOLUNTEERING_START,
     )
     if not df.empty:
         df.attrs["dataset_code"] = "85_84_DF_DCSA_VOLON1_2"
@@ -270,7 +289,7 @@ def fetch_volunteering_years_active(session) -> pd.DataFrame:
     df = fetch_istat_csv(
         session,
         dataflow_id="85_84_DF_DCSA_VOLON1_3",
-        start_period="2015",
+        start_period=VOLUNTEERING_START,
     )
     if not df.empty:
         df.attrs["dataset_code"] = "85_84_DF_DCSA_VOLON1_3"
@@ -289,7 +308,7 @@ def fetch_volunteering_by_education_labour(session) -> pd.DataFrame:
     df = fetch_istat_csv(
         session,
         dataflow_id="85_84_DF_DCSA_VOLON1_4",
-        start_period="2015",
+        start_period=VOLUNTEERING_START,
     )
     if not df.empty:
         df.attrs["dataset_code"] = "85_84_DF_DCSA_VOLON1_4"
@@ -308,7 +327,7 @@ def fetch_volunteering_by_household(session) -> pd.DataFrame:
     df = fetch_istat_csv(
         session,
         dataflow_id="85_84_DF_DCSA_VOLON1_5",
-        start_period="2015",
+        start_period=VOLUNTEERING_START,
     )
     if not df.empty:
         df.attrs["dataset_code"] = "85_84_DF_DCSA_VOLON1_5"
@@ -327,7 +346,7 @@ def fetch_volunteering_by_region(session) -> pd.DataFrame:
     df = fetch_istat_csv(
         session,
         dataflow_id="85_84_DF_DCSA_VOLON1_6",
-        start_period="2015",
+        start_period=VOLUNTEERING_START,
     )
     if not df.empty:
         df.attrs["dataset_code"]       = "85_84_DF_DCSA_VOLON1_6"
@@ -353,7 +372,7 @@ def fetch_org_volunteering_by_sector(session) -> pd.DataFrame:
     df = fetch_istat_csv(
         session,
         dataflow_id="85_171_DF_DCSA_VOLON_ORG1_1",
-        start_period="2015",
+        start_period=VOLUNTEERING_START,
     )
     if not df.empty:
         df.attrs["dataset_code"] = "85_171_DF_DCSA_VOLON_ORG1_1"
@@ -381,7 +400,7 @@ def fetch_org_volunteering_by_org_type(session) -> pd.DataFrame:
     df = fetch_istat_csv(
         session,
         dataflow_id="85_171_DF_DCSA_VOLON_ORG1_2",
-        start_period="2015",
+        start_period=VOLUNTEERING_START,
     )
     if not df.empty:
         df.attrs["dataset_code"] = "85_171_DF_DCSA_VOLON_ORG1_2"
@@ -402,7 +421,7 @@ def fetch_org_volunteering_motivations(session) -> pd.DataFrame:
     df = fetch_istat_csv(
         session,
         dataflow_id="85_171_DF_DCSA_VOLON_ORG1_3",
-        start_period="2015",
+        start_period=VOLUNTEERING_START,
     )
     if not df.empty:
         df.attrs["dataset_code"] = "85_171_DF_DCSA_VOLON_ORG1_3"
@@ -422,7 +441,7 @@ def fetch_org_volunteering_personal_impact(session) -> pd.DataFrame:
     df = fetch_istat_csv(
         session,
         dataflow_id="85_171_DF_DCSA_VOLON_ORG1_4",
-        start_period="2015",
+        start_period=VOLUNTEERING_START,
     )
     if not df.empty:
         df.attrs["dataset_code"] = "85_171_DF_DCSA_VOLON_ORG1_4"

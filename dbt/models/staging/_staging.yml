@@ -1,8 +1,10 @@
 models:
   - name: stg_labour
     description: >
-      raw_labour renamed, typed and cleaned. One row per raw row; rows
-      outside the platform's geographic scope carry an out_of_scope_reason.
+      raw_labour renamed, typed and cleaned. One row per raw row, every
+      edition of FORZLVMENS1_1 included; rows outside the platform's
+      geographic scope carry an out_of_scope_reason. A failing test here
+      skips everything built from this view.
     columns:
       - name: provider
         data_tests:
@@ -11,8 +13,6 @@ models:
               arguments:
                 values: ['istat', 'eurostat']
       - name: dataset_code
-        data_tests: [not_null]
-      - name: indicator_code
         data_tests: [not_null]
       - name: year
         data_tests: [not_null]
@@ -24,6 +24,28 @@ models:
           - accepted_values:
               arguments:
                 values: ['A', 'Q', 'M']
+      - name: edition_date
+        description: >
+          The edition code (FORZLVMENS1_1 only) parsed as a date. NULL for a
+          code that does not parse, which would make the choice of the
+          latest edition in int_labour unreliable.
+        data_tests:
+          - not_null: {config: {where: "edition is not null"}}
+      - name: unit_meas
+        description: >
+          ISTAT unit attribute. PURE_NUMB is the only value seen (December
+          2026, on the social-economy counts); another value could change
+          what the numbers mean, so it stops the build until reviewed.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['PURE_NUMB']
+      - name: obs_conf
+        description: Empty in every dataset (December 2026); not carried.
+        data_tests: [all_null]
+      - name: obs_pre_break
+        description: Empty in every dataset (December 2026); not carried.
+        data_tests: [all_null]
       - name: extracted_at
         data_tests: [not_null]
       - name: out_of_scope_reason
@@ -36,7 +58,8 @@ models:
     description: >
       raw_social_economy renamed, typed and cleaned. One row per raw row;
       rows outside the platform's geographic scope carry an
-      out_of_scope_reason. Every dataset is annual.
+      out_of_scope_reason. A failing test here skips everything built from
+      this view.
     columns:
       - name: provider
         data_tests:
@@ -46,10 +69,35 @@ models:
                 values: ['istat', 'eurostat']
       - name: dataset_code
         data_tests: [not_null]
-      - name: indicator_code
-        data_tests: [not_null]
       - name: year
         data_tests: [not_null]
+      - name: period_label
+        data_tests: [not_null]
+      - name: frequency
+        description: >
+          Every social-economy dataset is annual, and the marts assume it. A
+          dataset at another frequency stops the build until the marts have
+          been checked against it.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['A']
+      - name: unit_meas
+        description: >
+          ISTAT unit attribute, PURE_NUMB on the volunteer counts (December
+          2026). Another value could change what the numbers mean, so it
+          stops the build until reviewed.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['PURE_NUMB']
+      - name: obs_conf
+        description: Empty in every dataset (December 2026); not carried.
+        data_tests: [all_null]
+      - name: obs_pre_break
+        description: Empty in every dataset (December 2026); not carried.
+        data_tests: [all_null]
       - name: extracted_at
         data_tests: [not_null]
       - name: out_of_scope_reason
