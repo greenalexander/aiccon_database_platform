@@ -7,8 +7,8 @@
 -- this table has exactly the rows of fact_labour. The grain test in
 -- _labour.yml checks the second half of that.
 --
--- Names of the non-Italian countries are NULL until the country-names seed
--- exists.
+-- status is the provider's observation flag (status_flags seed for the
+-- legend); edition and edition_date are set for FORZLVMENS1_1 only.
 
 {% set breakdowns = ['gender', 'age_group', 'education', 'citizenship',
                      'adjustment', 'unemployment_duration'] %}
@@ -31,9 +31,10 @@ select
     ind.label_it                    as indicator_label_it,
     ind.label_en                    as indicator_label_en,
 
-    -- measure
+    -- measure and its status (legend in the status_flags seed)
     f.value,
     f.unit,
+    f.status,
 
     -- time
     f.period_code,
@@ -83,6 +84,8 @@ select
     src.source_name,
     src.source_name_it,
     src.priority                    as source_priority,
+    f.edition,
+    f.edition_date,
     f.extracted_at
 
 from fact as f

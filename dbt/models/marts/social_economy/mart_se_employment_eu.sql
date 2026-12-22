@@ -33,12 +33,13 @@ select
     nace.label_it                   as nace_label_it,
     nace.label_en                   as nace_label_en,
 
-    -- indicator and measure
+    -- indicator, measure and its status (legend in the status_flags seed)
     f.indicator_code,
     ind.label_it                    as indicator_label_it,
     ind.label_en                    as indicator_label_en,
     f.value,
     f.unit,
+    f.status,
 
     -- source and provenance
     f.dataset_code,

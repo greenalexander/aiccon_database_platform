@@ -51,6 +51,19 @@ models:
         data_tests: [not_null]
       - name: value
         data_tests: [not_null]
+      - name: status
+        description: >
+          Observation status as the provider writes it: Eurostat letters,
+          combined (b break in series, d definition differs, u low
+          reliability, so bdu is all three); ISTAT codes (p provisional).
+          NULL for a normal value. The status_flags seed explains each code.
+      - name: edition
+        description: >
+          FORZLVMENS1_1 only: the ISTAT release the value comes from (for
+          example 2026M12G2, 2 December 2026), the latest for each
+          observation. NULL for every other dataset.
+      - name: edition_date
+        description: The edition as a date.
       - name: extracted_at
         description: When the observation was extracted from the provider's API.
         data_tests: [not_null]
@@ -81,9 +94,10 @@ models:
   - name: mart_labour_rates_regional
     description: >
       ISTAT annual headline employment, unemployment, inactivity and NEET
-      rates for Italy at every territorial level, by gender. One row per
-      territory, year, indicator and gender. NUTS2 and NUTS3 from 2018;
-      NEET to NUTS2 only.
+      rates for Italy at every territorial level, by gender, from one
+      dataset per indicator (TAXOCCU1_5, TAXDISOCCU1_8, TAXINATT1_5,
+      NEET1_11). One row per territory, year, indicator and gender. NUTS2
+      and NUTS3 from 2018; NEET to NUTS2 only.
     data_tests:
       - unique_combination:
           arguments:

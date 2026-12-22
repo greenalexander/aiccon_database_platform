@@ -1,8 +1,10 @@
 models:
   - name: int_labour
     description: >
-      In-scope labour observations with harmonised breakdown codes,
-      is_total flags per breakdown and an is_headline flag.
+      In-scope labour observations with indicator and unit from
+      indicator_map, the latest edition of each FORZLVMENS1_1 observation,
+      harmonised breakdown codes, is_total flags per breakdown and an
+      is_headline flag. Every test here blocks fact_labour and the marts.
     data_tests:
       - unique_combination:
           arguments:
@@ -19,12 +21,13 @@ models:
               - adjustment
               - unemployment_duration
               - nace_code
-      # About 90% of 416,948 rows (21 December 2026). Tested here rather
-      # than on fact_labour, which selects every row of this view, so that
-      # a failure keeps last month's fact table.
+      # About 90% of 456,147 rows (dev build of 22 December 2026, after the
+      # merge fix). Tested here rather than on fact_labour, which selects
+      # every row of this view, so that a failure keeps last month's fact
+      # table.
       - min_row_count:
           arguments:
-            min_rows: 375000
+            min_rows: 410000
 
     columns:
       - name: provider
@@ -111,8 +114,41 @@ models:
       - name: unemployment_duration
         data_tests:
           - not_null: {config: {where: "unemployment_duration_source is not null"}}
+      # The NEET flows' constant breakdowns are not carried to fact_labour,
+      # so they must stay at their totals. An unknown code is not a total.
+      - name: is_total_labprof_status_a
+        data_tests:
+          - accepted_values:
+              arguments: {values: [true], quote: false}
+      - name: is_total_euro_labour_status
+        data_tests:
+          - accepted_values:
+              arguments: {values: [true], quote: false}
+      - name: is_total_role_in_household
+        data_tests:
+          - accepted_values:
+              arguments: {values: [true], quote: false}
       - name: indicator_in_seed
-        description: False when indicator_code has no row in indicators.csv.
+        description: >
+          False when provider, dataset, data type and measure have no row
+          in indicator_map. The seed's relationships test covers
+          indicators.csv. data_type and measure are kept in this view to
+          find the combination.
+        data_tests:
+          - accepted_values:
+              arguments: {values: [true], quote: false}
+      - name: unit_mult_agrees
+        description: >
+          False when ISTAT's unit multiplier differs from the seed's
+          istat_unit_mult (NULL on both sides agrees).
+        data_tests:
+          - accepted_values:
+              arguments: {values: [true], quote: false}
+      - name: status_in_seed
+        description: >
+          False when the observation status is not explained by
+          status_flags (Eurostat letter by letter, ISTAT as a whole code).
+          Rows without a status count as found.
         data_tests:
           - accepted_values:
               arguments: {values: [true], quote: false}
@@ -146,12 +182,10 @@ models:
 
   - name: int_social_economy
     description: >
-      In-scope social-economy observations, lfsa_egan22d excluded, with
-      gender, age and education harmonised and is_total flags. The blocking
-      tests that are about content (datasets, row floor, value bounds) look
-      at the Eurostat rows only: the ISTAT surveys are affected by the
-      merge issue and no mart uses them, so a change there should not stop
-      the Eurostat marts from being rebuilt.
+      In-scope social-economy observations, Eurostat and ISTAT, with
+      indicator and unit from indicator_map, every breakdown harmonised and
+      is_total flags. Every content test here blocks fact_social_economy
+      and the marts, for both providers (decision P9).
     data_tests:
       - unique_combination:
           arguments:
@@ -169,40 +203,47 @@ models:
               - activity_type
               - years_active
               - labour_status
+              - labour_status_b
               - household_size
               - econ_resources
+              - municipality_type
+              - multi_membership
               - org_sector
               - org_type
               - motivation
               - personal_impact
-              - multi_membership
-      # About 90% of the 1,374 Eurostat rows (21 December 2026).
+      # About 90% of each provider's rows (dev build of 22 December 2026,
+      # after the merge fix): Eurostat 1,661, ISTAT 37,098.
       - min_row_count:
+          name: int_social_economy_min_rows_eurostat
           arguments:
-            min_rows: 1230
+            min_rows: 1490
           config:
             where: "provider = 'eurostat'"
+      - min_row_count:
+          name: int_social_economy_min_rows_istat
+          arguments:
+            min_rows: 33300
+          config:
+            where: "provider = 'istat'"
 
     columns:
       - name: dataset_code
         description: >
-          The two Eurostat datasets must be present (they feed the marts);
-          a missing ISTAT dataset only warns. The lists mirror
+          Every social-economy dataset must be present. The list mirrors
           ISTAT_DATASET_META and EUROSTAT_DATASET_META in
-          merge_social_economy.py, less lfsa_egan22d and less VOLON1_4 and
-          VOLON1_5, which the merge issue removes; update them together.
+          merge_social_economy.py; update them together.
         data_tests:
           - contains_values:
-              name: int_social_economy_has_eurostat_datasets
-              arguments:
-                values: ['nama_10r_3empers', 'sbs_r_nuts2021']
-          - contains_values:
-              name: int_social_economy_has_istat_datasets
               arguments:
                 values:
+                  - 'nama_10r_3empers'
+                  - 'sbs_r_nuts2021'
                   - '85_84_DF_DCSA_VOLON1_1'
                   - '85_84_DF_DCSA_VOLON1_2'
                   - '85_84_DF_DCSA_VOLON1_3'
+                  - '85_84_DF_DCSA_VOLON1_4'
+                  - '85_84_DF_DCSA_VOLON1_5'
                   - '85_84_DF_DCSA_VOLON1_6'
                   - '85_171_DF_DCSA_VOLON_ORG1_1'
                   - '85_171_DF_DCSA_VOLON_ORG1_2'
@@ -212,18 +253,29 @@ models:
                   - '83_63_DF_DCCV_AVQ_PERSONE_130'
                   - '83_63_DF_DCCV_AVQ_PERSONE_131'
                   - '83_63_DF_DCCV_AVQ_PERSONE_132'
-              config:
-                severity: warn
       - name: indicator_code
         data_tests:
           - contains_values:
               arguments:
-                values: ['n_employed', 'n_local_units']
+                values: ['n_employed', 'n_local_units', 'volunteers',
+                         'volunteer_hours', 'org_volunteers',
+                         'assoc_volunteer_work', 'assoc_other_unpaid_work',
+                         'assoc_cultural_meetings', 'assoc_civic_meetings',
+                         'union_unpaid_work', 'assoc_donations']
+      - name: unit
+        description: >
+          From indicator_map; category_unit on the non-total rows of the
+          breakdown the seed names. NULL only if the seed names a breakdown
+          this model does not know.
+        data_tests: [not_null]
       - name: value
         description: >
-          Bounded by unit for Eurostat rows. The ISTAT rows are not
-          bounded: the merge issue mixes counts and thousands into series
-          labelled percentage (values up to 3,153 on 21 December 2026).
+          Bounded by unit, for every provider. Percentages and rates per 100
+          from 0 to 100 (shares of volunteers by motivation or impact sum to
+          more than 100, as several answers are allowed, but no single one
+          exceeds it); thousands_persons up to 100,000 (100 million people);
+          hours per volunteer in four weeks up to 672 (every hour of four
+          weeks).
         data_tests:
           - values_within_bounds:
               arguments:
@@ -231,8 +283,12 @@ models:
                 bounds:
                   thousands_persons: [0, 100000]
                   count: [0, null]
-              config:
-                where: "provider = 'eurostat'"
+                  percentage: [0, 100]
+                  percentage_of_volunteers: [0, 100]
+                  percentage_of_org_volunteers: [0, 100]
+                  per_100_persons: [0, 100]
+                  thousands_hours_4w: [0, null]
+                  hours_per_volunteer_4w: [0, 672]
       - name: extracted_at
         data_tests:
           - recent_by_group:
@@ -241,6 +297,14 @@ models:
                 max_age_days: 45
               config:
                 severity: warn
+      - name: wstatus
+        description: Eurostat employment status (nama_10r_3empers); not carried to the fact.
+        data_tests:
+          - accepted_values:
+              arguments: {values: ['EMP']}
+      # A source code with no row in breakdown_codes leaves the harmonised
+      # code NULL. The `where` limits each test to rows that have a source
+      # code, so datasets without that breakdown are not counted.
       - name: gender
         data_tests:
           - not_null: {config: {where: "gender_source is not null"}}
@@ -250,7 +314,57 @@ models:
       - name: education
         data_tests:
           - not_null: {config: {where: "education_source is not null"}}
+      - name: volunteering_form
+        data_tests:
+          - not_null: {config: {where: "volunteering_form_source is not null"}}
+      - name: activity_type
+        data_tests:
+          - not_null: {config: {where: "activity_type_source is not null"}}
+      - name: years_active
+        data_tests:
+          - not_null: {config: {where: "years_active_source is not null"}}
+      - name: labour_status
+        data_tests:
+          - not_null: {config: {where: "labour_status_source is not null"}}
+      - name: labour_status_b
+        data_tests:
+          - not_null: {config: {where: "labour_status_b_source is not null"}}
+      - name: household_size
+        data_tests:
+          - not_null: {config: {where: "household_size_source is not null"}}
+      - name: econ_resources
+        data_tests:
+          - not_null: {config: {where: "econ_resources_source is not null"}}
+      - name: municipality_type
+        data_tests:
+          - not_null: {config: {where: "municipality_type_source is not null"}}
+      - name: multi_membership
+        data_tests:
+          - not_null: {config: {where: "multi_membership_source is not null"}}
+      - name: org_sector
+        data_tests:
+          - not_null: {config: {where: "org_sector_source is not null"}}
+      - name: org_type
+        data_tests:
+          - not_null: {config: {where: "org_type_source is not null"}}
+      - name: motivation
+        data_tests:
+          - not_null: {config: {where: "motivation_source is not null"}}
+      - name: personal_impact
+        data_tests:
+          - not_null: {config: {where: "personal_impact_source is not null"}}
       - name: indicator_in_seed
+        description: False when provider, dataset, data type and measure have no row in indicator_map.
+        data_tests:
+          - accepted_values:
+              arguments: {values: [true], quote: false}
+      - name: unit_mult_agrees
+        description: False when ISTAT's unit multiplier differs from the seed's istat_unit_mult.
+        data_tests:
+          - accepted_values:
+              arguments: {values: [true], quote: false}
+      - name: status_in_seed
+        description: False when the observation status is not explained by status_flags.
         data_tests:
           - accepted_values:
               arguments: {values: [true], quote: false}
@@ -273,8 +387,9 @@ models:
 
   - name: int_breakdown_labels
     description: >
-      Labels for each harmonised breakdown code, one row per breakdown and
-      code. Used by the marts to label fact rows without duplicating them.
+      Labels, is_total and parent_code for each harmonised breakdown code,
+      one row per breakdown and code. Used by the marts to label fact rows
+      without duplicating them.
     data_tests:
       - unique_combination:
           arguments:
