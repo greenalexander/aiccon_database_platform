@@ -1,297 +1,294 @@
-# Data Dictionary
+# Data dictionary: a reader's guide
 
-Definitions, units, and notes for every field in the aiccon-data database.
-Updated whenever a new domain or dataset is added.
+What the tables in BigQuery's `aiccon_marts` dataset contain, which one to use for which question, which filters each needs, and what must never be added up.
 
-Last updated: May 2026
+This guide does not define every column. Column definitions are kept in one place, beside the SQL that builds each table: [`_core.yml`](../dbt/models/marts/core/_core.yml) for the dimensions, [`_labour.yml`](../dbt/models/marts/labour/_labour.yml) for labour and [`_social_economy.yml`](../dbt/models/marts/social_economy/_social_economy.yml) for the social economy.
 
----
-
-## Shared dimension tables
-
-These tables are used by every domain. They aren't directly queried in PowerBI — they are joined automatically through the analytical views (`vw_*`).
-
-### `dim_geography`
-
-| Column | Type | Description |
-|---|---|---|
-| `geo_key` | integer | Surrogate primary key |
-| `nuts_code` | text | NUTS code (e.g. `IT`, `ITH5`, `ITH55`). For non-EU countries of origin (future immigration domain), ISO 3166-1 alpha-3 is used instead |
-| `nuts_level` | integer | 0 = country, 1 = macro-region, 2 = region (NUTS2), 3 = province (NUTS3) |
-| `nuts_name_it` | text | Italian place name |
-| `nuts_name_en` | text | English place name |
-| `istat_code` | text | ISTAT territorial code (e.g. `037` for Bologna province) |
-| `country_code` | text | ISO 3166-1 alpha-2 (e.g. `IT`, `FR`, `DE`) |
-| `region_name` | text | Italian region name (null for non-Italian rows) |
-| `macro_area` | text | Italian macro-area: `Nord-Ovest`, `Nord-Est`, `Centro`, `Sud`, `Isole` (null for non-Italian rows) |
-| `municipality_type` | text | Municipality size class from ISTAT surveys (e.g. `>250k`, `50-250k`, `<10k`). Populated only for rows representing a size class rather than a specific territory |
-| `geo_source` | text | `nuts_istat_csv` (from mapping table), `eurostat_auto` (inserted automatically when Eurostat data contained an unknown code), `manual` |
-| `is_active` | boolean | `false` for discontinued NUTS codes from previous vintages |
-
-### `dim_time`
-
-| Column | Type | Description |
-|---|---|---|
-| `time_key` | integer | Surrogate primary key |
-| `year` | integer | Reference year (e.g. `2021`) |
-| `period_type` | text | `A` = annual (all current data). `Q` and `M` reserved for future sub-annual data |
-| `period_label` | text | Human-readable label (e.g. `2021`) |
-| `reference_period` | text | Extended label where useful (e.g. `2021 (Census)`) |
-
-### `dim_source`
-
-| Column | Type | Description |
-|---|---|---|
-| `source_key` | integer | Surrogate primary key |
-| `source_id` | text | Short identifier matching `domain_sources.csv` (e.g. `istat_85_84_DF_DCSA_VOLON1_1`) |
-| `source_name` | text | English source name |
-| `source_name_it` | text | Italian source name |
-| `domain` | text | Primary thematic domain this source belongs to |
-| `access_type` | text | `api` or `manual` |
-| `priority` | integer | Source priority for deduplication: 1 = highest (ISTAT), 2 = Eurostat, 3 = RUNTS/Camere di Commercio, 4 = Agenzia delle Entrate |
-| `update_frequency` | text | How often the source publishes new data |
-| `territorial_levels` | text | Semicolon-separated list of available territorial levels (e.g. `NUTS0;NUTS2`) |
-| `temporal_coverage` | text | Years covered (e.g. `2015-present`) |
-| `notes` | text | Important caveats about coverage, methodology, or known issues |
-
-### `dim_legal_form`
-
-| Column | Type | Description |
-|---|---|---|
-| `legal_form_key` | integer | Surrogate primary key |
-| `unified_category` | text | Unified category used as the join key across sources (e.g. `cooperativa_sociale`, `odv`, `aps`, `fondazione`) |
-| `unified_category_en` | text | English label |
-| `nace_primary` | text | Primary NACE Rev. 2 mapping (e.g. `Q87;Q88` for social cooperatives) |
-| `ets_classification` | text | `ets` = registered in RUNTS under D.Lgs. 117/2017; `ets_eligible` = can register but may not be; `non_ets` = excluded from ETS scope |
-| `source_system` | text | Source this row came from: `istat`, `runts`, `camere_commercio`, `eurostat` |
-| `source_code` | text | Original code in the source system (e.g. `COOP_SOC_A`) |
-| `source_label_it` | text | Original Italian label in the source system |
-
-### `dim_indicator`
-
-| Column | Type | Description |
-|---|---|---|
-| `indicator_key` | integer | Surrogate primary key |
-| `indicator_code` | text | Short code used in fact tables (e.g. `volunteering_rate`, `employment_rate`) |
-| `label_it` | text | Italian label for PowerBI display |
-| `label_en` | text | English label |
-| `unit_default` | text | Most common unit for this indicator (see unit reference below) |
-| `domain` | text | Primary domain this indicator belongs to |
-| `notes` | text | Caveats, methodology notes, or cross-references |
+Coverage, row counts and flags below describe the December 2026 extraction. Periods move forward with each monthly run; the monthly digest says which.
 
 ---
 
-## Social economy fact table — `fact_social_economy` / `vw_social_economy`
+## Which table to use
 
-### Core fields (present in every row)
-
-| Column | Type | Description |
+| Question | Table | Keep |
 |---|---|---|
-| `fact_key` | integer | Surrogate primary key |
-| `geo_key` | integer | Foreign key → `dim_geography` |
-| `time_key` | integer | Foreign key → `dim_time` |
-| `source_key` | integer | Foreign key → `dim_source` |
-| `indicator_key` | integer | Foreign key → `dim_indicator` |
-| `value` | float | The numeric observation |
-| `unit` | text | Unit of measurement for this specific row (see unit reference below) |
-| `dataset_code` | text | Original dataset identifier for traceability (e.g. `85_84_DF_DCSA_VOLON1_1`) |
-| `extracted_at` | timestamp | UTC timestamp when the raw data was fetched from the API |
+| Employment, unemployment, inactivity or NEET rates in Italy, its regions or provinces | `mart_labour_rates_regional` | one `indicator_code`, one `gender`, one `nuts_level` |
+| The same rates across countries, by education or citizenship, by quarter, or employment by economic activity | `mart_labour` | one `frequency`, one `dataset_code`, then `is_headline`, or one `age_group` and the totals |
+| Employment in public administration, education, health and other services, by country | `mart_se_employment_eu` | nothing further, one row per country and year |
+| Local units in education, health, social care and personal services, by Italian region | `mart_se_local_units_regional` | one `nuts_level` |
+| Volunteering in Italy, 2013 and 2023 | `mart_se_volunteering` | `is_main_row`, then the totals of every breakdown not shown |
+| Taking part in associations in Italy, yearly from 2010 | `mart_se_association` | `is_main_row`, one `indicator_code`, one `age_group`, then the totals |
 
-### Legal form fields (populated for organisational datasets; null for survey data)
+These six tables carry their own labels, so they can be used without joining anything. The two fact tables and the dimensions are for analysis that the marts do not cover. For PowerBI, `dim_geography` and `status_legend` are also worth loading.
 
-| Column | Type | Description |
-|---|---|---|
-| `legal_form_key` | integer | Foreign key → `dim_legal_form`. Null for NACE-based and survey datasets |
-| `ets_classification` | text | `ets` / `ets_eligible` / `non_ets`. Null where legal form is not a dimension |
+## Rules that hold everywhere
 
-### NACE fields (populated for Eurostat datasets; null for survey data)
+**Rates, shares and averages are never added or averaged**, across territories, breakdowns or periods. In PowerBI, set the default summarisation of those columns to none, because it otherwise sums them. The [units](#units) table says which units can be added.
 
-| Column | Type | Description |
-|---|---|---|
-| `nace_code` | text | NACE Rev. 2 / ATECO 2007 code (e.g. `Q87`, `P85`, `O-U`). Note: `O-U` is an aggregate used in `nama_10r_3empers` at NUTS2 level — Q, P, and S94 are not separable at this territorial level |
-| `nace_label_en` | text | English label from `nace_labels.csv` |
+**Never add across territorial levels.** Italy, its groups of regions, its regions and its provinces are all rows of the same table. Filter on one `nuts_level`. Three aggregates overlap other territories and have a NULL level, so that such a filter leaves them out: Nord, Mezzogiorno and Trentino-Alto Adige (`is_aggregate` is true).
 
-### Demographic fields (populated where available; null otherwise)
+**Totals are rows, not sums to be computed.** A breakdown at its total has the code `T` for gender and `TOTAL` for the others. NULL means that the dataset has no such breakdown, except for `municipality_type`, where NULL is the total. Every breakdown except age has a usable `is_total_<breakdown>` column, true in both cases.
 
-| Column | Type | Description |
-|---|---|---|
-| `gender` | text | `male`, `female`, or `total`. Null for Eurostat regional employment datasets which do not provide a gender breakdown |
-| `age_group` | text | Age group label as provided by ISTAT (e.g. `15-34`, `35-64`, `65+`). Null where age is not a dimension |
+**No age band counts as a total.** Bands nest and overlap (Y15-64 contains Y15-24), so choose one `age_group`, or use `is_headline` in the labour tables and `is_all_ages` in the two survey marts.
 
-### Volunteering survey dimensions
-*(from ISTAT Indagine sul Volontariato, datasets `85_84_DF_DCSA_VOLON1_*`)*
+**The same figure can appear in several datasets.** Three ISTAT datasets publish the regional unemployment rate, and six volunteering datasets publish the national total. Choose one `dataset_code`, or keep `is_main_row` true in the two survey marts.
 
-| Column | Type | Description |
-|---|---|---|
-| `volunteering_form` | text | `ORGVOL` = organised volunteering (through an organisation); `DIRVOL` = direct/informal volunteering; `total` = both combined |
-| `activity_type` | text | Type of activity: emergency rescue, social assistance, culture, sport, tutoring, environmental protection, etc. |
-| `years_active` | text | Duration of volunteering: `<1yr`, `1-2`, `3-5`, `6-10`, `>10` years |
-| `education` | text | Highest educational qualification of the volunteer |
-| `labour_status` | text | Labour market status: employed, unemployed, retired, student, homemaker, etc. |
-| `household_size` | text | Number of people in the volunteer's household |
-| `econ_resources` | text | Self-assessed household economic resources: adequate, scarce, insufficient |
-| `municipality_type` | text | Size class of municipality of residence |
-
-### Organised volunteering dimensions
-*(from ISTAT Indagine sul Volontariato, datasets `85_171_DF_DCSA_VOLON_ORG1_*`)*
-
-| Column | Type | Description |
-|---|---|---|
-| `org_sector` | text | Sector of the host organisation: sport, culture, social assistance, civil protection, health, environment, education, etc. |
-| `org_type` | text | Type of host organisation: ODV, APS, cooperative sociale, religious body, sports club, foundation, other. Maps to legal forms in D.Lgs. 117/2017 |
-| `motivation` | text | Primary motivation for volunteering: altruism, faith, social belonging, personal enrichment, skills development, reciprocity, etc. |
-| `personal_impact` | text | Self-reported personal benefit: new friendships, sense of usefulness, new skills, improved wellbeing, civic engagement, etc. Relevant for SROI-framework analyses |
-| `multi_membership` | text | Whether the volunteer is active in one organisation or multiple organisations simultaneously |
-
-### Associationism dimensions
-*(from ISTAT Aspetti della Vita Quotidiana, datasets `83_63_DF_DCCV_AVQ_PERSONE_*`)*
-
-| Column | Type | Description |
-|---|---|---|
-| `association_type` | text | Type of association the respondent belongs to: cultural, sports, religious, environmental, political, professional, charity, etc. |
+**Look at `status` before commenting on a figure.** It carries the provider's own warning: provisional, estimated, break in series, low reliability. See [status flags](#status-flags).
 
 ---
 
-## Labour fact table — `fact_labour` / `vw_labour`
+## The marts
 
-### Core fields (present in every row)
+### `mart_labour_rates_regional`
 
-| Column | Type | Description |
+One row per territory, year, indicator and gender: ISTAT's annual headline rates for Italy, 10,410 rows. Each indicator comes from one dataset and has one age band.
+
+| Indicator | Dataset | Age band | Years | Most detailed level |
+|---|---|---|---|---|
+| `employment_rate` | `150_915_DF_DCCV_TAXOCCU1_5` | 15 to 64 | 2015 to 2025 | provinces |
+| `unemployment_rate` | `151_914_DF_DCCV_TAXDISOCCU1_8` | 15 to 74 | 2015 to 2025 | provinces |
+| `inactivity_rate` | `152_913_DF_DCCV_TAXINATT1_5` | 15 to 64 | 2015 to 2025 | provinces |
+| `neet_rate` | `172_931_DF_DCCV_NEET1_11` | 15 to 29 | 2018 to 2025 | regions |
+
+Regions and provinces start in 2018. From 2015 to 2017 there are only Italy, Nord-Ovest, Nord-Est, Centro, Nord and Mezzogiorno. A regional line chart that starts in 2015 is therefore empty for three years, not zero.
+
+There are 105 provinces, and that is complete. ISTAT publishes Bolzano and Trento as regions (NUTS2) only. It also publishes Mezzogiorno but not Sud and Isole, so a map at `nuts_level` 1 has no south.
+
+Keep `gender = 'T'` for the overall rate.
+
+### `mart_labour`
+
+One row per observation, every labour dataset from ISTAT and Eurostat at every frequency: 456,147 rows. It has exactly the rows of `fact_labour`, with labels.
+
+Choose in this order. First `frequency` (`A`, `Q` or `M`), because annual, quarterly and monthly figures sit side by side. Then `dataset_code`, because sources overlap. Then either `is_headline`, for one figure per territory and period, or one `age_group` together with the `is_total_*` columns of every breakdown you are not showing. Do not use `is_total_age_group`: it is false on every row.
+
+`is_headline` is unique within a dataset, not across datasets. Five datasets have a headline unemployment rate: `TAXDISOCCU1_5`, `1_6` and `1_8` from ISTAT, `lfst_r_lfu3rt` and `lfst_r_lfur2gan` from Eurostat. To compare countries use `lfst_r_lfu3rt`, Italy included. `labour_force` and `n_employed` have no headline band and are never `is_headline`.
+
+Employment by economic activity is in `lfsa_egan22d` only: NACE divisions and a `TOTAL`, national figures. Add divisions only after leaving `TOTAL` out.
+
+The monthly labour force (`FORZLVMENS1_1`) is national and not seasonally adjusted, so compare a month with the same month of another year.
+
+### `mart_se_employment_eu`
+
+One row per country and year: employed persons in NACE sections O to U, thousands, from Eurostat `nama_10r_3empers`, 109 rows. Italy comes from Eurostat here like every other country, so that all figures share one source.
+
+Sections O to U are public administration, education, health, arts, other services, households as employers and international organisations. They are wider than the social economy, so this is context for it, not a measure of it.
+
+Countries drop out in recent years, so a sum or ranking over all countries is not comparable between years:
+
+| Year | Countries | Of which provisional |
 |---|---|---|
-| `fact_key` | integer | Surrogate primary key |
-| `geo_key` | integer | Foreign key → `dim_geography` |
-| `time_key` | integer | Foreign key → `dim_time`. Always resolves to the annual row (by year) even for monthly observations — use `period_label` for sub-annual granularity |
-| `source_key` | integer | Foreign key → `dim_source` |
-| `indicator_key` | integer | Foreign key → `dim_indicator` |
-| `value` | float | The numeric observation |
-| `unit` | text | Unit of measurement for this row (see unit reference below) |
-| `dataset_code` | text | Original dataset identifier (e.g. `150_915_DF_DCCV_TAXOCCU1_5`, `lfst_r_lfu3rt`) |
-| `extracted_at` | timestamp | UTC timestamp when the raw data was fetched |
+| 2021 | 30 | 0 |
+| 2022 | 29 | 1 |
+| 2023 | 29 | 5 |
+| 2024 | 21 | 8 |
 
-### Sub-annual time fields
+### `mart_se_local_units_regional`
 
-| Column | Type | Description |
+One row per territory, year and NACE division: number of local units in Italy, 2021 to 2024, from Eurostat `sbs_r_nuts2021`, 540 rows. The divisions are P85 (education), Q86 (health), Q87 (residential care), Q88 (social work without accommodation) and S96 (other personal services).
+
+**Every 2024 figure is an estimate** (`status` is `e`), in every territory and division. Say so when showing 2024, and be careful with changes from 2023.
+
+These are local units of every kind, not third-sector organisations: the dataset has no legal form. Membership organisations (S94) are not in it. Regions can be added within one division and year. The five divisions together are not a standard aggregate, so the table gives no total for them.
+
+### `mart_se_volunteering`
+
+One row per dataset, year, territory and combination of breakdowns: ISTAT's survey on volunteering (Indagine sul volontariato), 2013 and 2023, 921 rows. ISTAT considers the two years comparable. Each measure is a column:
+
+| Column | What it is | People covered |
 |---|---|---|
-| `frequency` | text | `A` = annual, `M` = monthly, `Q` = quarterly. All ISTAT rate datasets and all Eurostat datasets are annual. Only `150_873_DF_DCCV_FORZLVMENS1_1` (labour force headcount) is monthly |
-| `period_label` | text | For annual rows: the year as a string (e.g. `2023`). For monthly rows: `YYYY-MM` (e.g. `2023-04`). For quarterly rows: `YYYY-QN` (e.g. `2023-Q2`). Use this column as the x-axis for time series charts involving the monthly series |
+| `volunteers_rate_pct` | volunteers per 100 people with the same characteristics | everyone aged 15 and over |
+| `volunteers_thousands` | volunteers, thousands | everyone aged 15 and over |
+| `volunteers_share_pct` | share of volunteers, by activity type or years active only | volunteers |
+| `hours_total_thousands_4w` | hours volunteered in the past four weeks, thousands | volunteers |
+| `hours_average_4w` | hours per volunteer in the past four weeks | volunteers |
+| `org_volunteers_thousands` | volunteers through a group or organisation, thousands | organised volunteers |
+| `org_volunteers_share_pct` | share of them, by sector, type of organisation, motivation or impact | organised volunteers |
 
-### Demographic fields
+To get one figure, keep `is_main_row` true, choose a `volunteering_form`, a `gender` and an age (`is_all_ages` for everyone), and keep `is_total_*` true for every breakdown you are not showing. For Italy as a whole that includes `is_total_municipality_type`, because rows by type of municipality also have Italy as their territory.
 
-| Column | Type | Description |
-|---|---|---|
-| `gender` | text | `T` = total, `M` = male, `F` = female. Consistent across ISTAT and Eurostat sources in this domain |
-| `age_group` | text | Age band in NUTS/LFS notation (e.g. `Y15-74`, `Y15-24`, `Y20-64`, `TOTAL`). Null for `lfst_r_lfe2emprtn` where age was omitted at fetch time (returns total working-age aggregate) |
+The `org_volunteers_*` columns are filled on separate rows, from the `VOLON_ORG1` datasets, where `volunteering_form` and age are NULL. Each of those datasets has one breakdown besides sex. The ones by sector and by motivation have no total row, and the other two have one for 2023 only.
 
-### Labour-specific dimension fields
+**There is no total number of volunteers.** ISTAT publishes thousands for direct and for organised volunteering, not for the two together, and they cannot be added because one person can do both. Use the rate for the total. Hours do add up across the two forms. For Italy:
 
-| Column | Type | Description |
-|---|---|---|
-| `education` | text | Educational attainment level. For Eurostat sources (`lfst_r_lfu3rt`, `lfst_r_lfe2emprtn`): ISCED 2011 codes — `ED0-2` (primary/lower secondary), `ED3_4` (upper secondary/post-secondary), `ED5-8` (tertiary), `TOTAL`. For ISTAT `TAXDISOCCU1_6`: ISTAT `edu_lev_highest` codes. Null for datasets where education is not a dimension |
-| `citizenship` | text | Citizenship status. For Eurostat sources (`lfst_r_lfur2gan`, `lfst_r_lfe2emprtn`): `NAT` = nationals, `FOR` = foreigners, `TOTAL`. For ISTAT NEET datasets: `ITL` = Italian citizens, `FRG` = foreign citizens, `TOTAL`. Null for datasets where citizenship is not a dimension |
-| `adjustment` | text | Seasonal adjustment flag. `N` = raw (not seasonally adjusted), `Y` = seasonally adjusted. Populated only for `150_873_DF_DCCV_FORZLVMENS1_1` (monthly labour force); null for all other datasets. The pipeline fetches raw data only (`N`) |
-| `unemployment_duration` | text | Duration of unemployment spell. Always `TOTAL` in current datasets (no duration breakdown fetched). Retained for schema stability |
+| Year | Form | Rate, % | Thousands | Hours in four weeks, thousands |
+|---|---|---|---|---|
+| 2013 | Direct (`DIRVOL`) | 5.8 | 3,016 | 48,236 |
+| 2013 | Organised (`ORGVOL`) | 7.9 | 4,123 | 77,053 |
+| 2013 | Total (`TOTAL`) | 12.7 | not published | 125,289 |
+| 2023 | Direct (`DIRVOL`) | 4.9 | 2,526 | 27,692 |
+| 2023 | Organised (`ORGVOL`) | 6.2 | 3,175 | 56,585 |
+| 2023 | Total (`TOTAL`) | 9.1 | not published | 84,276 |
 
-### NACE fields (populated for `lfsa_egan22d` only; null for all rate and NEET datasets)
+Three percentages, three bases: do not put `volunteers_rate_pct`, `volunteers_share_pct` and `org_volunteers_share_pct` on one axis. Shares by motivation and by impact add to more than 100, because several answers were allowed. Hours by activity type and by years active are published for both sexes together only.
 
-| Column | Type | Description |
-|---|---|---|
-| `nace_code` | text | NACE Rev. 2 two-digit code (e.g. `P85`, `Q86`, `O84`, `TOTAL`). Populated only for `lfsa_egan22d` (employed persons by economic activity). All major sections A–U are fetched |
-| `nace_label_en` | text | English label from `nace_labels.csv` |
+### `mart_se_association`
+
+One row per dataset, year, territory, activity and combination of breakdowns: ISTAT's yearly survey Aspetti della vita quotidiana, 2010 to 2025, 17,163 rows. `persons_per_100` is the rate among people with the same characteristics, `persons_thousands` the number of people.
+
+`indicator_code` is one of six activities done in the last 12 months: unpaid work for voluntary associations, unpaid work for other associations, meetings of cultural or recreational associations, meetings of environmental, civil rights or peace associations, unpaid work for a trade union, and donations to an association. One person can do several, so activities are never added. They are activities, not membership: this is not a membership rate.
+
+To get one figure, keep `is_main_row` true, choose an activity, a gender and one `age_group`, and keep `is_total_*` true for every breakdown you are not showing. For everyone use `Y_GE14` (14 and over). `is_all_ages` is also true for `Y_GE15`, the base of the dataset by labour status, which is a different population: keep one of the two, and use `Y_GE15` when showing labour status.
+
+Ten cells have thousands and no rate, and 34 a rate and no thousands. The cause is not known.
+
+### Overlapping categories: `is_nested` and `has_nested`
+
+In the two survey marts some categories contain others. Labour status 1 (employed) contains 1A to 1D, labour status 11 (not employed) contains 12 and 4 to 7, and sector 1 (culture, sport and recreation) contains `1_CULREC` and `1_SPORT`. Showing all of them counts the same people twice. Keep `is_nested` false for the broad categories, or `has_nested` false for the detailed ones.
 
 ---
 
-## Indicators reference
+## Facts and dimensions
 
-### Social economy indicators
+`fact_labour` and `fact_social_economy` hold one observation per row with codes and no labels: one `value`, its `unit`, its `status`. The marts are built from them. Go to `fact_social_economy` for what its marts leave out: employment in sections O to U for Italian regions and provinces, and local units in other countries.
 
-| `indicator_code` | Label (EN) | Unit | Source(s) |
-|---|---|---|---|
-| `volunteering_rate` | Volunteering rate | `mixed` | ISTAT VOLON1_1 |
-| `volunteering_activity_share` | Share by activity type | `percentage` | ISTAT VOLON1_2 |
-| `volunteering_years_share` | Share by years active | `percentage` | ISTAT VOLON1_3 |
-| `org_volunteering_sector_share` | Organised volunteering share by sector | `percentage` | ISTAT VOLON_ORG1_1 |
-| `org_volunteering_orgtype_share` | Organised volunteering share by org type | `percentage` | ISTAT VOLON_ORG1_2 |
-| `org_volunteering_motivation_share` | Volunteering share by motivation | `percentage` | ISTAT VOLON_ORG1_3 |
-| `org_volunteering_impact_share` | Volunteering share by personal impact | `percentage` | ISTAT VOLON_ORG1_4 |
-| `association_membership_rate` | Association membership rate | `percentage` | ISTAT AVQ |
-| `n_employed` | Employed persons | `thousands_persons` | Eurostat nama_10r_3empers, lfsa_egan22d |
-| `n_local_units` | Local units | `count` | Eurostat sbs_r_nuts2021 |
-
-### Labour indicators
-
-| `indicator_code` | Label (EN) | Unit | Source(s) |
-|---|---|---|---|
-| `labour_force` | Labour force | `thousands_persons` | ISTAT FORZLVMENS1_1 (monthly) |
-| `employment_rate` | Employment rate | `percentage` | ISTAT TAXOCCU1_5; Eurostat lfst_r_lfe2emprtn |
-| `unemployment_rate` | Unemployment rate | `percentage` | ISTAT TAXDISOCCU1_5/6/8; Eurostat lfst_r_lfu3rt, lfst_r_lfur2gan |
-| `inactivity_rate` | Inactivity rate | `percentage` | ISTAT TAXINATT1_5 |
-| `neet_rate` | NEET rate | `percentage` | ISTAT NEET1_11 (regions), NEET1_9 (macro-areas + citizenship) |
-
----
-
-## Unit reference
-
-| Unit value | Meaning | Source |
+| Table | One row per | Joins to the facts on |
 |---|---|---|
-| `percentage` | Share of population or labour force (0–100 scale) | ISTAT rate datasets; Eurostat LFS rate datasets |
-| `mixed` | Multiple units in the same dataset — read the `unit` column per row | ISTAT `85_84_DF_DCSA_VOLON1_1` only |
-| `thousands_persons` | Thousands of employed persons | Eurostat `nama_10r_3empers`, `lfsa_egan22d`; ISTAT `FORZLVMENS1_1` |
-| `count` | Absolute count of units/organisations | Eurostat `sbs_r_nuts2021` |
+| `dim_geography` | territory: Italy at every level, other countries national only | `nuts_code` |
+| `dim_time` | year, quarter and month from 1990 to 2035 | `period_code` |
+| `dim_indicator` | indicator | `indicator_code` |
+| `dim_source` | dataset | `dataset_code` |
+| `status_legend` | provider and flag | nothing: a legend to read |
+
+Codes are the keys: there are no numeric keys, and a code means the same in every table. Do not relate `status_legend` to other tables. Eurostat combines letters (`bdu`), and PowerBI ignores upper and lower case, so Eurostat's `p` and ISTAT's `P` would become one key.
 
 ---
 
-## Analytical views
+## Datasets
 
-Connect PowerBI to these views — not to the raw fact tables. Views join all dimension tables and expose human-readable labels.
-
-### Social economy views
-
-| View | Description |
-|---|---|
-| `vw_social_economy` | Full flat view of all social economy data — use as the primary PowerBI source for this domain |
-| `vw_se_volunteering_national` | National volunteering rates by year and form — ready for line charts |
-| `vw_se_volunteering_regional` | Regional volunteering rates — ready for map visualisations |
-| `vw_se_associationism_national` | National association membership rates by year and demographic |
-| `vw_se_employment_eu` | Eurostat employment data for EU comparisons |
-| `vw_se_local_units_regional` | Local units by NACE and region — organisational density maps |
-
-### Labour views
-
-| View | Description |
-|---|---|
-| `vw_labour` | Full flat view of all labour data — primary PowerBI source for this domain |
-| `vw_labour_rates_italy` | Employment, unemployment and inactivity rates for Italy (national, annual) — line charts |
-| `vw_labour_rates_regional` | Employment and unemployment rates at NUTS2/NUTS3 for Italy — map visualisations |
-| `vw_labour_neet` | NEET rate by region, age and (optionally) citizenship — filter `citizenship IS NOT NULL` for the citizenship split |
-| `vw_labour_employment_by_nace` | Employed persons by economic activity across EU countries (national level) — sector comparisons |
-| `vw_labour_unemployment_by_education` | Unemployment rate by education level — Italy NUTS2 and EU national comparison |
-| `vw_labour_employment_edu_citizenship` | Employment rate by education × citizenship — Italy NUTS2 and EU national |
-| `vw_labour_force_monthly` | Monthly labour force headcount for Italy (raw series) — use `period_label` as x-axis |
-
----
-
-## Known limitations and caveats
-
-### Social economy
-
-**NACE O-U aggregate at NUTS2**: The Eurostat dataset `nama_10r_3empers` provides regional employment only at the O-U aggregate level (public administration, education, health, and social services combined). Sections Q, P, and S94 are not separable at NUTS2 level from this source. For sector-specific employment figures, use `lfsa_egan22d` (national level only) or the ISTAT volunteering survey data.
-
-**Census vs. survey data**: ISTAT volunteering data comes from sample surveys, not a census. Figures are estimates with sampling uncertainty. The associationism data (AVQ) has a larger sample and is more stable year-to-year than the volunteering survey.
-
-**RUNTS coverage**: RUNTS only covers entities registered under D.Lgs. 117/2017 (Codice del Terzo Settore) from 2022 onwards. Pre-2022 entity counts from ISTAT census data are not directly comparable to post-2022 RUNTS counts because the legal categories changed with the Codice.
-
-**Temporal comparability**: The ISTAT nonprofit census runs approximately every 5 years (2001, 2011, 2016, 2021). Employment and organisational count figures from census years should not be interpolated between census rounds.
+Years and frequencies are those held, not everything the provider publishes. The start is our choice in the fetch code: Eurostat from 2021, ISTAT labour from 2015 (NEET from 2018, the earliest available), volunteering from 2013 and associationism from 2010.
 
 ### Labour
 
-**NEET series starts in 2018**: Both NEET datasets (`NEET1_11` and `NEET1_9`) are only available from 2018 onwards. The `start_period="2015"` used for all other ISTAT datasets is overridden to `2018` for these two flows.
+| Dataset | Content | Periods | Territory | Breakdowns besides sex and age |
+|---|---|---|---|---|
+| `150_873_DF_DCCV_FORZLVMENS1_1` | labour force, thousands | monthly, 2015-01 to 2026-10 | Italy | none |
+| `150_915_DF_DCCV_TAXOCCU1_5` | employment rate | annual and quarterly, 2015 to 2026-Q3 | Italy to provinces | none |
+| `151_914_DF_DCCV_TAXDISOCCU1_8` | unemployment rate | as above | Italy to provinces | none |
+| `151_914_DF_DCCV_TAXDISOCCU1_6` | unemployment rate | as above | Italy to regions | education |
+| `151_914_DF_DCCV_TAXDISOCCU1_5` | unemployment rate, detailed ages | as above | Italy to regions | none |
+| `152_913_DF_DCCV_TAXINATT1_5` | inactivity rate | as above | Italy to provinces | none |
+| `172_931_DF_DCCV_NEET1_11` | NEET rate | annual and quarterly, 2018 to 2026-Q3 | Italy to regions | none |
+| `172_931_DF_DCCV_NEET1_9` | NEET rate | as above | Italy and groups of regions | citizenship |
+| `lfsa_egan22d` | employed persons, thousands | annual, 2021 to 2025 | countries | NACE division |
+| `lfst_r_lfu3rt` | unemployment rate | annual, 2021 to 2025 | countries, Italy to regions | education |
+| `lfst_r_lfur2gan` | unemployment rate | annual, 2021 to 2025 | countries, Italy to regions | citizenship |
+| `lfst_r_lfe2emprtn` | employment rate | annual, 2021 to 2025 | countries, Italy to regions | education, citizenship |
 
-**Monthly labour force is national only**: `FORZLVMENS1_1` provides no regional breakdown. All rows in `vw_labour_force_monthly` have `nuts_code = 'IT'`. For regional labour force context, use the annual rate datasets.
+### Social economy
 
-**`lfst_r_lfe2emprtn` age dimension**: Age was intentionally omitted from the `lfst_r_lfe2emprtn` fetch to keep response sizes manageable. The API returns the total working-age aggregate. The `age_group` column is null for all rows from this dataset. This is documented in `df.attrs["age_note"]` in the processed parquet.
+| Dataset | Content | Years | Territory | Breakdowns |
+|---|---|---|---|---|
+| `85_84_DF_DCSA_VOLON1_1` | volunteers and hours | 2013, 2023 | Italy | form, sex, age |
+| `85_84_DF_DCSA_VOLON1_2` | as above | 2013, 2023 | Italy | form, sex, activity type |
+| `85_84_DF_DCSA_VOLON1_3` | as above | 2013, 2023 | Italy | form, sex, years active |
+| `85_84_DF_DCSA_VOLON1_4` | as above | 2013, 2023 | Italy | form, education, labour status |
+| `85_84_DF_DCSA_VOLON1_5` | as above | 2013, 2023 | Italy | form, household size, economic resources |
+| `85_84_DF_DCSA_VOLON1_6` | as above | 2013, 2023 | Italy to regions | form, type of municipality |
+| `85_171_DF_DCSA_VOLON_ORG1_1` | organised volunteers | 2013, 2023 | Italy | sex, sector of the organisation |
+| `85_171_DF_DCSA_VOLON_ORG1_2` | as above | 2013, 2023 | Italy | sex, type of organisation |
+| `85_171_DF_DCSA_VOLON_ORG1_3` | as above | 2013, 2023 | Italy | sex, motivation |
+| `85_171_DF_DCSA_VOLON_ORG1_4` | as above | 2013, 2023 | Italy | sex, personal impact |
+| `83_63_DF_DCCV_AVQ_PERSONE_129` | six association activities | yearly, 2010 to 2025 | Italy | sex, age |
+| `83_63_DF_DCCV_AVQ_PERSONE_130` | as above | yearly, 2010 to 2025 | Italy | sex, age, education |
+| `83_63_DF_DCCV_AVQ_PERSONE_131` | as above, aged 15 and over | yearly, 2010 to 2025 | Italy | sex, labour status |
+| `83_63_DF_DCCV_AVQ_PERSONE_132` | as above | yearly, 2010 to 2025 | Italy to regions | type of municipality |
+| `nama_10r_3empers` | employed persons, NACE O to U, thousands | yearly, 2021 to 2024 | countries, Italy to provinces | none |
+| `sbs_r_nuts2021` | local units | yearly, 2021 to 2024 | countries, Italy to regions | NACE division |
 
-**Education codes are not harmonised across sources**: Eurostat uses ISCED 2011 codes (`ED0-2`, `ED3_4`, `ED5-8`) while ISTAT `TAXDISOCCU1_6` uses its own `edu_lev_highest` codes. Both are stored as-is in the `education` column. Filter by `source_id` when comparing education breakdowns, or use the Eurostat-only view `vw_labour_unemployment_by_education` for cross-country comparisons.
+Nothing from RUNTS, the Registro Imprese, Agenzia delle Entrate or ISTAT's census of non-profit institutions is loaded, so no table counts third-sector organisations.
 
-**Sub-national data for non-Italian countries**: The Eurostat labour datasets fetch sub-national (NUTS2) data only for Italy. All other EU countries are represented by national totals (NUTS0) only. This is by design — AICCON's territorial analysis focus is Italy. The `filter_geo()` function in the merge script enforces this.
+---
 
-**Unemployment duration not broken down**: The `unemployment_duration` column is always `TOTAL` in current datasets. The underlying Eurostat datasets do carry duration codes, but no duration-specific fetch was implemented. The column is retained in the schema for future extension.
+## Reference lists
+
+### Indicators
+
+| `indicator_code` | Meaning | Units |
+|---|---|---|
+| `labour_force` | employed and unemployed people aged 15 and over | `thousands_persons` |
+| `n_employed` | employed persons | `thousands_persons` |
+| `employment_rate` | employed people per 100 people of the same age | `percentage` |
+| `unemployment_rate` | unemployed people per 100 in the labour force | `percentage` |
+| `inactivity_rate` | people outside the labour force per 100 people of the same age | `percentage` |
+| `neet_rate` | young people not in employment, education or training, per 100 | `percentage` |
+| `n_local_units` | local units | `count` |
+| `volunteers` | people who volunteered | `thousands_persons`, `percentage`, `percentage_of_volunteers` |
+| `volunteer_hours` | hours volunteered in the past four weeks | `thousands_hours_4w`, `hours_per_volunteer_4w` |
+| `org_volunteers` | people who volunteered through a group or organisation | `thousands_persons`, `percentage_of_org_volunteers` |
+| `assoc_volunteer_work` | unpaid work for voluntary associations | `per_100_persons`, `thousands_persons` |
+| `assoc_other_unpaid_work` | unpaid work for other associations | `per_100_persons`, `thousands_persons` |
+| `assoc_cultural_meetings` | meetings of cultural, recreational or other associations | `per_100_persons`, `thousands_persons` |
+| `assoc_civic_meetings` | meetings of environmental, civil rights or peace associations | `per_100_persons`, `thousands_persons` |
+| `union_unpaid_work` | unpaid work for a trade union | `per_100_persons`, `thousands_persons` |
+| `assoc_donations` | donations to an association | `per_100_persons`, `thousands_persons` |
+
+Labels in both languages and notes on sources are in [`indicators.csv`](../dbt/seeds/indicators.csv), loaded as `dim_indicator`.
+
+### Units
+
+In the facts and in `mart_labour` the unit is a column. In the two survey marts it is part of the column's name.
+
+| `unit` | Meaning | Can rows be added? |
+|---|---|---|
+| `thousands_persons` | thousands of people | yes, across categories that do not overlap |
+| `count` | number of local units | yes, across territories of one level |
+| `thousands_hours_4w` | thousands of hours in the past four weeks | yes, across volunteering forms too |
+| `percentage` | per 100 people in the indicator's population | no |
+| `per_100_persons` | per 100 people with the same characteristics | no |
+| `percentage_of_volunteers` | share of volunteers | no |
+| `percentage_of_org_volunteers` | share of volunteers through a group or organisation | no |
+| `hours_per_volunteer_4w` | average hours per volunteer in the past four weeks | no |
+
+Sums of published figures can differ slightly from the published total, because ISTAT rounds each figure.
+
+### Breakdowns
+
+| Breakdown | Codes | Total |
+|---|---|---|
+| `gender` | `M`, `F` | `T` |
+| `age_group` | bands such as `Y15-24`, `Y_GE15` for 15 and over | none |
+| `education` | `ED0-2`, `ED3_4`, `ED5-8` in labour; `ED0-1`, `ED2`, `ED3_4`, `ED5-8` in the surveys | `TOTAL` |
+| `citizenship` | `NAT` (nationals), `FOR` (foreign citizens) | `TOTAL` |
+| `adjustment` | `NSA` (not seasonally or calendar adjusted), the only one loaded | counted as the total |
+| `unemployment_duration` | none loaded | `TOTAL` |
+| `nace_code` | NACE Rev. 2 divisions; `O-U` in `nama_10r_3empers` | `TOTAL`, in `lfsa_egan22d` only |
+| `volunteering_form` | `DIRVOL` (direct), `ORGVOL` (organised) | `TOTAL` |
+| `activity_type`, `years_active`, `labour_status`, `labour_status_b`, `household_size`, `econ_resources`, `org_sector`, `org_type`, `motivation`, `personal_impact` | ISTAT's codes | `TOTAL` |
+| `municipality_type` | ISTAT's codes | NULL |
+| `multi_membership` | none published | `TOTAL` |
+
+Gender, age, education and citizenship have the same codes for both providers. ISTAT's education levels were matched to Eurostat's by their descriptions, not through an official concordance. Every code, its labels and its total are in [`breakdown_codes.csv`](../dbt/seeds/breakdown_codes.csv); the marts carry the labels beside the codes.
+
+`personal_impact` has a code `NA`, which means "more disadvantages than advantages". Some tools, pandas among them, read it as a missing value.
+
+### Status flags
+
+NULL means a normal value. These are the flags present in December 2026:
+
+| Provider | Flag | Meaning | Where |
+|---|---|---|---|
+| Eurostat | `b` | break in series | the four labour datasets, every 2021 figure and some in 2023 and 2024; `sbs_r_nuts2021`, 2021, some territories outside Italy |
+| Eurostat | `d` | definition differs | the four labour datasets |
+| Eurostat | `u` | low reliability | the four labour datasets |
+| Eurostat | `p` | provisional | `nama_10r_3empers`, from 2022 |
+| Eurostat | `e` | estimated | `sbs_r_nuts2021`, 2024 |
+| ISTAT | `p` | provisional | `FORZLVMENS1_1`, the latest months |
+
+Eurostat combines letters: `bdu` is a break, a different definition and low reliability together. The full list, in both languages, is in `status_legend`.
+
+---
+
+## Caveats
+
+**Small cells are imprecise.** Provincial rates and rates by sex, age, education or citizenship rest on few interviews and can reach exactly 0 or 100: Crotone has an inactivity rate of 100 among women aged 15 to 24 in 2020. ISTAT does not flag these cells. Do not rank provinces on small differences.
+
+**Eurostat's labour series start at a break.** Every 2021 figure in the four Eurostat labour datasets is flagged as a break in series, so they should not be joined to earlier years taken from elsewhere.
+
+**Surveys, not registers.** Everything about volunteering, associations and the labour market comes from sample surveys. The tables hold no confidence intervals, because the APIs give none.
+
+**Two sources for Italy.** ISTAT and Eurostat agree on Italy's rates within rounding. The marts about Italy use ISTAT, which goes down to provinces, and comparisons between countries use Eurostat for every country, Italy included. Do not mix the two in one chart.
+
+**NUTS changes.** The Italian codes are valid in both NUTS 2021 and NUTS 2024, but the 2024 revision moved the boundaries of a few Italian units without changing their codes. Which ones has not been checked yet, so a small step in a regional or provincial series around 2024 may be a change of boundary.
+
+**Sections O to U cannot be split by region.** `nama_10r_3empers` is fetched for sections O to U as one figure. For education, health and social work separately, use `lfsa_egan22d`, national figures only.
