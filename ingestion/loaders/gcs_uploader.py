@@ -8,8 +8,8 @@ files land in raw/{domain}/, processed parquet files in processed/{domain}/,
 and the pipeline log in database/. BigQuery is loaded separately by
 database/load_raw.py.
 
-This module provides:
-- A function to upload a raw parquet to the raw/ layer
+Raw files are written by save_raw_parquet() in base_loader.py. This module
+provides:
 - A function to upload a processed parquet to the processed/ layer
 - A function to write the pipeline log
 - A helper to check that the GCS bucket is reachable and writable
@@ -25,7 +25,7 @@ from pathlib import Path
 from google.cloud import storage
 from google.cloud.exceptions import NotFound
 
-from ingestion.loaders.base_loader import get_logger, load_config
+from ingestion.loaders.base_loader import get_logger
 
 
 # ── Internal helpers ──────────────────────────────────────────────────────────
@@ -84,36 +84,6 @@ def check_gcs_available(
     return True
 
 
-# ── Raw layer ─────────────────────────────────────────────────────────────────
-
-def upload_raw(
-    local_path: Path,
-    domain: str,
-    config: dict,
-    logger: logging.Logger | None = None,
-) -> str:
-    """
-    Upload a raw parquet file to GCS raw/{domain}/.
-
-    Raw files use date-stamped names (written by save_raw_parquet in
-    base_loader.py) so they accumulate rather than overwrite. This function
-    uploads without renaming.
-
-    Returns the full GCS URI (gs://bucket/path) of the uploaded object.
-    """
-    lg = logger or get_logger("gcs_uploader")
-    bucket_name: str = config["gcs"]["bucket"]
-    client = _get_client()
-
-    blob_name = _blob_path(config, "raw", domain, local_path.name)
-    blob = client.bucket(bucket_name).blob(blob_name)
-    blob.upload_from_filename(str(local_path))
-
-    uri = f"gs://{bucket_name}/{blob_name}"
-    lg.info(f"Uploaded raw file → {uri}")
-    return uri
-
-
 # ── Processed layer ───────────────────────────────────────────────────────────
 
 def upload_processed(
@@ -152,19 +122,6 @@ def upload_processed(
     uri = f"gs://{bucket_name}/{blob_name}"
     lg.info(f"Uploaded processed file → {uri}")
     return uri
-
-
-def upload_processed_batch(
-    local_paths: list[Path],
-    domain: str,
-    config: dict,
-    logger: logging.Logger | None = None,
-) -> list[str]:
-    """Upload multiple processed parquet files for the same domain."""
-    return [
-        upload_processed(p, domain, config, logger)
-        for p in local_paths
-    ]
 
 
 # ── Pipeline log ──────────────────────────────────────────────────────────────
@@ -207,29 +164,3 @@ def write_pipeline_log(
     uri = f"gs://{bucket_name}/{blob_name}"
     lg.info(f"Pipeline log written → {uri}")
     return uri
-
-
-# ── Convenience: check then upload ───────────────────────────────────────────
-
-def safe_upload_processed(
-    local_paths: list[Path],
-    domain: str,
-    config: dict | None = None,
-    logger: logging.Logger | None = None,
-) -> list[str]:
-    """
-    Check GCS is reachable, then upload a batch of processed files.
-
-    This is the function most pipeline scripts will call directly.
-    Raises RuntimeError if the bucket is not reachable.
-    """
-    lg = logger or get_logger("gcs_uploader")
-    cfg = config or load_config()
-
-    if not check_gcs_available(cfg, lg):
-        raise RuntimeError(
-            "Cannot reach GCS bucket. "
-            "Check that GOOGLE_APPLICATION_CREDENTIALS and GCS_BUCKET in .env are correct."
-        )
-
-    return upload_processed_batch(local_paths, domain, cfg, lg)

@@ -20,6 +20,12 @@ Entry added whenever a non-obvious choice is made about data scope, source prior
 
 **Why.** The old data dictionary repeated every column of the old database and was almost entirely wrong once the database changed.
 
+### Unused code and settings removed
+
+**Decision.** Removed what nothing used: the `eurostat`, `istat` and `geography` blocks of `settings.yaml` with `use_cached_raw` and `max_years_back`, the SharePoint settings, four unused functions in `ingestion/loaders/`, and `legal_form_normaliser.py`. `legal_form_map.csv` stays.
+
+**Why.** Settings that do nothing mislead: `use_cached_raw: true` looked as if it avoided calling ISTAT. The normaliser harmonised codes in Python, which dbt seeds do now, while the mapping of Italian legal forms will be needed when a source such as RUNTS is loaded.
+
 ---
 
 ## 2026-12-21: Merge fix (step 6 of the dbt refactor)

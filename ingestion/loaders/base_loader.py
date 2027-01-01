@@ -336,18 +336,6 @@ def save_raw_parquet(
     return uri
 
 
-def load_parquet(uri: str, logger: logging.Logger | None = None) -> pd.DataFrame:
-    """
-    Load a parquet file from a GCS URI.
-
-    Requires gcsfs to be installed (pip install gcsfs).
-    """
-    lg = logger or _logger
-    df = pd.read_parquet(uri, engine="pyarrow")
-    lg.info(f"Loaded {len(df):,} rows ← {uri}")
-    return df
-
-
 # ── Manifest ──────────────────────────────────────────────────────────────────
 
 def write_manifest(

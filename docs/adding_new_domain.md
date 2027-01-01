@@ -19,7 +19,7 @@ Create `ingestion/api_sources/welfare/` with an empty `__init__.py` and one modu
 - Requests through `self.session.get_with_retry()`, which retries and keeps within ISTAT's limit.
 - ISTAT files read entirely as text, as `fetch_istat_csv()` does, and every column kept. Only the value becomes a number. Types inferred from the data lose leading zeros, and turn ISTAT's code `NA` into a missing value.
 
-Dataset codes, filters and start years are written in the module. The `eurostat` and `istat` blocks in `config/settings.yaml` look like the place for them, but no code reads those blocks.
+Dataset codes, filters and start years are written in the module, not in `config/settings.yaml`.
 
 Then add the classes to `DOMAIN_INGESTION_CLASSES` in `run_ingest()`, in `run_pipeline.py`.
 

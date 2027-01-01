@@ -20,10 +20,10 @@ Datasets fetched:
     - 85_171_DF_DCSA_VOLON_ORG1_4 : By personal impact reported
 
   Associationism (source: Aspetti della Vita Quotidiana, aggiornamento set 2025)
-    - 83_63_DF_DCCV_AVQ_PERSONE_129 : Membership in associations by age
-    - 83_63_DF_DCCV_AVQ_PERSONE_130 : Membership by age and educational level
-    - 83_63_DF_DCCV_AVQ_PERSONE_131 : Membership by occupational status
-    - 83_63_DF_DCCV_AVQ_PERSONE_132 : Membership by region and municipality type
+    - 83_63_DF_DCCV_AVQ_PERSONE_129 : Association activities by age
+    - 83_63_DF_DCCV_AVQ_PERSONE_130 : Association activities by age and educational level
+    - 83_63_DF_DCCV_AVQ_PERSONE_131 : Association activities by occupational status
+    - 83_63_DF_DCCV_AVQ_PERSONE_132 : Association activities by region and municipality type
 
 ISTAT SDMX API reference:
     https://esploradati.istat.it/SDMXWS/rest
@@ -450,14 +450,17 @@ def fetch_org_volunteering_personal_impact(session) -> pd.DataFrame:
 
 
 # ── Associationism ────────────────────────────────────────────────────────────
+#
+# Each dataset holds six activities done in the last 12 months (unpaid work
+# for associations, meetings, donations), per 100 people and in thousands.
+# They are activities, not membership of an association.
 
 def fetch_associationism_by_age(session) -> pd.DataFrame:
     """
-    83_63_DF_DCCV_AVQ_PERSONE_129 — Membership in associations by age.
+    83_63_DF_DCCV_AVQ_PERSONE_129 — Association activities by age.
 
-    Share of people belonging to at least one association, by detailed
-    age group. Covers cultural, political, religious, sports, consumers'
-    and other associations. From the annual Aspects of Daily Life survey.
+    People who did each of six association activities, by detailed age
+    group. From the annual Aspects of Daily Life survey.
     Annual series; last update September 2025.
     """
     df = fetch_istat_csv(
@@ -467,16 +470,16 @@ def fetch_associationism_by_age(session) -> pd.DataFrame:
     )
     if not df.empty:
         df.attrs["dataset_code"] = "83_63_DF_DCCV_AVQ_PERSONE_129"
-        df.attrs["description"] = "Association membership rate by age group"
+        df.attrs["description"] = "Association activities by age group"
         df.attrs["survey"]      = "Aspetti della Vita Quotidiana (AVQ)"
     return df
 
 
 def fetch_associationism_by_age_education(session) -> pd.DataFrame:
     """
-    83_63_DF_DCCV_AVQ_PERSONE_130 — Membership by age and educational level.
+    83_63_DF_DCCV_AVQ_PERSONE_130 — Association activities by age and educational level.
 
-    Cross-tabulation of association membership by age group and highest
+    Cross-tabulation of association activities by age group and highest
     educational qualification attained. Useful for identifying which
     segments of the population are more or less civically engaged.
     """
@@ -487,16 +490,16 @@ def fetch_associationism_by_age_education(session) -> pd.DataFrame:
     )
     if not df.empty:
         df.attrs["dataset_code"] = "83_63_DF_DCCV_AVQ_PERSONE_130"
-        df.attrs["description"] = "Association membership by age and educational level"
+        df.attrs["description"] = "Association activities by age and educational level"
         df.attrs["survey"]      = "Aspetti della Vita Quotidiana (AVQ)"
     return df
 
 
 def fetch_associationism_by_labour_status(session) -> pd.DataFrame:
     """
-    83_63_DF_DCCV_AVQ_PERSONE_131 — Membership by occupational status.
+    83_63_DF_DCCV_AVQ_PERSONE_131 — Association activities by occupational status.
 
-    Association membership rates by condition and position in the labour
+    Association activities by condition and position in the labour
     market (employee, self-employed, unemployed, retired, student,
     homemaker, etc.). Relevant for understanding the relationship between
     work, time availability, and civil participation.
@@ -508,16 +511,16 @@ def fetch_associationism_by_labour_status(session) -> pd.DataFrame:
     )
     if not df.empty:
         df.attrs["dataset_code"] = "83_63_DF_DCCV_AVQ_PERSONE_131"
-        df.attrs["description"] = "Association membership by occupational status"
+        df.attrs["description"] = "Association activities by occupational status"
         df.attrs["survey"]      = "Aspetti della Vita Quotidiana (AVQ)"
     return df
 
 
 def fetch_associationism_by_region(session) -> pd.DataFrame:
     """
-    83_63_DF_DCCV_AVQ_PERSONE_132 — Membership by region and municipality type.
+    83_63_DF_DCCV_AVQ_PERSONE_132 — Association activities by region and municipality type.
 
-    Territorial breakdown of association membership: all Italian regions
+    Territorial breakdown of association activities: all Italian regions
     and municipality size class. Complements the volunteering regional
     dataset (85_84_DF_DCSA_VOLON1_6) for a full territorial picture
     of civil society participation.
@@ -529,7 +532,7 @@ def fetch_associationism_by_region(session) -> pd.DataFrame:
     )
     if not df.empty:
         df.attrs["dataset_code"]      = "83_63_DF_DCCV_AVQ_PERSONE_132"
-        df.attrs["description"]      = "Association membership by region and municipality type"
+        df.attrs["description"]      = "Association activities by region and municipality type"
         df.attrs["survey"]           = "Aspetti della Vita Quotidiana (AVQ)"
         df.attrs["territorial_note"] = "Regional level (NUTS2) + municipality type"
     return df
