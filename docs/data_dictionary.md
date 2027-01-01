@@ -287,7 +287,7 @@ Eurostat combines letters: `bdu` is a break, a different definition and low reli
 
 **Surveys, not registers.** Everything about volunteering, associations and the labour market comes from sample surveys. The tables hold no confidence intervals, because the APIs give none.
 
-**Two sources for Italy.** ISTAT and Eurostat agree on Italy's rates within rounding. The marts about Italy use ISTAT, which goes down to provinces, and comparisons between countries use Eurostat for every country, Italy included. Do not mix the two in one chart.
+**Two sources for Italy.** For Italy's headline employment rate, ISTAT and Eurostat agreed within rounding when compared in November 2026 (125 pairs of territory and year, largest difference 0.05 points). The other rates were not compared. The marts about Italy use ISTAT, which goes down to provinces, and comparisons between countries use Eurostat for every country, Italy included. Do not mix the two in one chart.
 
 **NUTS changes.** The Italian codes are valid in both NUTS 2021 and NUTS 2024, but the 2024 revision moved the boundaries of a few Italian units without changing their codes. Which ones has not been checked yet, so a small step in a regional or provincial series around 2024 may be a change of boundary.
 
