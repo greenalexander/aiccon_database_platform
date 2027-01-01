@@ -2,16 +2,30 @@ models:
   - name: dim_time
     description: >
       Calendar of annual, quarterly and monthly periods, keyed on
-      period_code as the sources write it.
+      period_code as the sources write it. Covers 1990 to 2035 (the
+      time_spine variables in dbt_project.yml), so it holds years with no
+      data.
     columns:
       - name: period_code
+        description: The period as the sources write it (2023, 2023-Q2, 2023-04). Key.
         data_tests: [unique, not_null]
       - name: frequency
+        description: A (year), Q (quarter) or M (month).
         data_tests:
           - not_null
           - accepted_values:
               arguments:
                 values: ['A', 'Q', 'M']
+      - name: year
+        description: Calendar year, filled at every frequency.
+      - name: quarter
+        description: 1 to 4 on quarterly and monthly rows; NULL on annual rows.
+      - name: month
+        description: 1 to 12 on monthly rows; NULL on annual and quarterly rows.
+      - name: period_start
+        description: First day of the period.
+      - name: period_end
+        description: Last day of the period.
 
   - name: dim_geography
     description: >
@@ -19,8 +33,41 @@ models:
       (nuts_istat) and the other countries (countries seed).
     columns:
       - name: nuts_code
+        description: >
+          NUTS code for Italy (IT, ITH5, ITH55), Eurostat's two-letter code
+          for other countries (EL for Greece). Key. Three Italian
+          aggregates join two codes with a semicolon: ITC;ITH (Nord),
+          ITF;ITG (Mezzogiorno) and ITH1;ITH2 (Trentino-Alto Adige).
         data_tests: [unique, not_null]
+      - name: nuts_level
+        description: >
+          0 country, 1 group of regions, 2 region or autonomous province, 3
+          province. NULL for the three aggregates, so that a filter on the
+          level leaves them out.
+      - name: country_code
+        description: IT for every Italian territory; otherwise the same as nuts_code.
+      - name: nuts_name_it
+        description: Name in Italian. Names of other countries are ours, from the countries seed.
+      - name: nuts_name_en
+        description: Name in English. Other countries as Eurostat writes them.
+      - name: region_code
+        description: >
+          NUTS2 code of the region, on NUTS2 and NUTS3 rows and on the
+          Trentino-Alto Adige aggregate. NULL for Italy, NUTS1, Nord,
+          Mezzogiorno and other countries.
+      - name: region_name
+        description: Italian name of the region in region_code; NULL in the same rows.
+      - name: macro_area
+        description: >
+          Nord-Ovest, Nord-Est, Centro, Sud or Isole; Nord and Mezzogiorno
+          on the two aggregates of those names. NULL for Italy and other
+          countries.
+      - name: is_aggregate
+        description: >
+          True for the three codes with a semicolon, which overlap the
+          territories they are made of.
       - name: geo_source
+        description: The seed the row comes from, nuts_istat or country_seed.
         data_tests:
           - accepted_values:
               arguments: {values: ['nuts_istat', 'country_seed']}
@@ -32,13 +79,67 @@ models:
     description: One row per indicator, keyed on indicator_code.
     columns:
       - name: indicator_code
+        description: Our code for the concept measured (employment_rate, volunteers). Key.
         data_tests: [unique, not_null]
+      - name: label_it
+        description: Label in Italian.
+      - name: label_en
+        description: Label in English.
+      - name: unit_default
+        description: >
+          The indicator's unit when it has only one; NULL for the
+          volunteering and association indicators, which come in several.
+          The unit of a figure is always the unit column of its fact row.
+      - name: headline_age_group
+        description: >
+          The age band (age_group code) that makes a labour rate the
+          headline one, used by is_headline in fact_labour. NULL for
+          indicators without a headline band, whose rows are never
+          is_headline.
+      - name: notes
+        description: Source datasets, data types and population of reference.
 
   - name: dim_source
-    description: One row per dataset, keyed on dataset_code.
+    description: >
+      One row per dataset, keyed on dataset_code, from domain_sources.csv.
+      Coverage, levels and frequency are written by hand in that file and
+      describe the source, not what is loaded: most ISTAT labour datasets
+      say 2004-present, while the data held start in 2015 (December 2026).
     columns:
       - name: dataset_code
+        description: Dataset code as the provider writes it. Key.
         data_tests: [unique, not_null]
+      - name: source_id
+        description: Provider and dataset code joined by an underscore, as in domain_sources.csv.
+      - name: provider
+        description: istat or eurostat.
+      - name: source_name
+        description: Name of the dataset in English, ours.
+      - name: source_name_it
+        description: Name of the dataset in Italian, ours.
+      - name: access_type
+        description: How the dataset is fetched; api for every dataset loaded.
+      - name: base_url_or_path
+        description: Base address of the provider's API.
+      - name: priority
+        description: >
+          Rank of the provider, 1 for ISTAT and 2 for Eurostat. For
+          information only: nothing in the platform chooses or drops rows by
+          it any more.
+      - name: update_frequency
+        description: >
+          Frequency as written for the source (annual, annual;quarterly,
+          monthly). The volunteering datasets say annual, but hold 2013 and
+          2023 only.
+      - name: territorial_levels
+        description: >
+          Levels the source publishes, as free text: NUTS levels for some
+          datasets, Italian words (nazionale, regionale, macro-aree) for
+          others.
+      - name: temporal_coverage
+        description: First year and end as written for the source; can start before the data held.
+      - name: notes
+        description: Content and limits of the dataset.
 
   - name: status_legend
     description: >
@@ -52,9 +153,15 @@ models:
             columns: [provider, flag]
     columns:
       - name: provider
+        description: istat or eurostat; the two use different codes.
         data_tests: [not_null]
       - name: flag
         description: Eurostat one letter (a status can combine several); ISTAT a whole code, written in lower case in its data.
         data_tests: [not_null]
+      - name: label_it
+        description: Meaning in Italian. Ours for Eurostat's codes and for ISTAT B; ISTAT's wording for the others.
       - name: label_en
+        description: Meaning in English. The provider's wording, except ISTAT PT and DT, which are ours.
         data_tests: [not_null]
+      - name: notes
+        description: Where the code comes from and how to read it.

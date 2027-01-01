@@ -1,10 +1,12 @@
-This project is under active development. The architecture diagram and stack table describe the target state; components marked *planned* are not built yet.
-
 # aiccon-data
 
-A contextual statistics platform for social economy research. Collects data from European and Italian public APIs, harmonises it into a unified star-schema database organised by thematic domain (social economy, labour market, welfare, immigration, poverty, SDGs and housing) and serves it through PowerBI dashboards and, later, a natural language query interface.
+A contextual statistics platform for social economy research at AICCON. It collects data from Eurostat and ISTAT every month, harmonises them into one BigQuery database with shared definitions, tests the result, and serves it to PowerBI.
 
-The pipeline runs automatically on the 1st of each month via GitHub Actions. It writes intermediate artefacts to Google Cloud Storage, loads the final dataset into BigQuery, runs integrity checks against it and writes a short digest in Italian of what changed since the previous month. The same workflow can be started by hand from GitHub, for any stage and domain.
+Two domains are active: the **social economy** (volunteering, participation in associations, employment and local units in social sectors) and the **labour market** (employment, unemployment, inactivity, NEETs and labour force, down to Italian provinces and across countries). Welfare, immigration, poverty, SDGs, housing and civil society are planned, and nothing has been built for them yet.
+
+The pipeline runs on GitHub Actions on the 1st of each month. Python fetches the data and loads it into BigQuery, dbt builds and tests the tables people use, and a short digest in Italian tells colleagues what changed. The same workflow can be started by hand.
+
+**To use the data**, start from the [data dictionary](docs/data_dictionary.md): which table answers which question, the filters each needs, and the caveats. This README covers how the platform is built and run.
 
 ---
 
@@ -12,80 +14,83 @@ The pipeline runs automatically on the 1st of each month via GitHub Actions. It 
 
 | Layer | Technology | Why |
 |---|---|---|
-| Ingestion & processing | Python 3.12 | Mature SDMX/API client ecosystem; `pandas` and `pyarrow` for parquet |
-| Intermediate storage | Google Cloud Storage | Durable parquet staging between pipeline stages; free tier sufficient for this data volume |
-| Analytical database | BigQuery | Serverless, native PowerBI connector |
-| Integrity checks | Python (`database/tests/test_integrity.py`) | Row counts, nulls, key uniqueness, orphan keys, coverage and freshness checks after every load |
-| Orchestration / CI/CD | GitHub Actions | Scheduled monthly run plus manual runs by stage and domain; no infrastructure to manage; free for public repositories |
-| Cloud authentication from CI | Workload Identity Federation | No long-lived service account key stored anywhere (see `docs/decisions.md`) |
-| Transformation layer (*planned*) | dbt (BigQuery adapter) | Declarative SQL models, built-in testing, generated documentation; raw → staging → mart |
-| Monthly digest | Gemini API (free tier) | Italian digest of each refresh. Python computes every fact; Gemini writes only the opening paragraph, which is checked, with a template fallback |
-| NL query interface (*planned*) | Streamlit + Gemini | Text-to-SQL over the BigQuery schema |
-| Local development | uv, DuckDB | uv manages the local Python environment; DuckDB for quick local exploration of parquet files |
+| Ingestion and processing | Python 3.12, `pandas`, `pyarrow` | Mature libraries for statistical APIs and parquet |
+| File storage | Google Cloud Storage | Keeps every month's raw and processed files as dated parquet |
+| Database | BigQuery | Serverless, with a native PowerBI connector |
+| Transformation and tests | dbt Core 1.12 with the BigQuery adapter | SQL models with tests, which stop bad data before it reaches the tables in use |
+| Orchestration | GitHub Actions | Monthly schedule and manual runs, no infrastructure to manage, free for public repositories |
+| Cloud authentication | Workload Identity Federation | No long-lived Google key stored in GitHub |
+| Monthly digest | Gemini API, free tier | Python computes every fact; Gemini writes only the opening paragraph, which is checked |
+| Local development | uv, DuckDB | uv manages the Python environment; DuckDB for a quick look at parquet files |
+| Query app (*planned*) | Streamlit and Gemini | Questions in plain language, answered with SQL over `aiccon_marts` |
 
 ---
 
 ## Architecture
 
 ```
-APIs (Eurostat, ISTAT)
-        ↓  ingest
-raw parquet files (GCS: aiccon-data/raw/{domain}/)
-        ↓  process
-processed parquet files (GCS: aiccon-data/processed/{domain}/, one file per month)
-        ↓  database (build_db.py; dbt planned)
-BigQuery dataset (aiccon_data)
-        ↓  integrity checks (test_integrity.py)
-        ↓  monthly digest (genai/summarise.py: compares this month's processed files
-        ↓                  with the previous month's; Gemini writes the opening paragraph)
-        ↓                    ↓                              ↓
-PowerBI dashboards     Streamlit NL query app (planned)     digest (GCS: aiccon-data/summaries/,
-                                                            and the Actions run Summary page)
+Eurostat and ISTAT APIs
+        ↓  ingest     run_pipeline.py --stage ingest
+raw parquet           GCS: aiccon-data/raw/{domain}/         one file per dataset and month
+        ↓  process    run_pipeline.py --stage process
+processed parquet     GCS: aiccon-data/processed/{domain}/   one file per domain and month
+        ↓  database   run_pipeline.py --stage database
+aiccon_raw            BigQuery: raw_labour, raw_social_economy, load_log
+        ↓  dbt build
+aiccon_staging        BigQuery: seeds, staging and intermediate views; most tests run here
+        ↓  only if those tests pass
+aiccon_marts          BigQuery: dimensions, facts and marts
+        ↓
+PowerBI               query app (planned)
 ```
 
-GitHub Actions runs ingest → process → database → integrity checks on the 1st of each month. Any stage and domain can also be run by hand from the Actions tab (see [Automated runs (GitHub Actions)](#automated-runs-github-actions)).
+The monthly digest is a side branch: it compares this month's processed files with the previous ones and does not read BigQuery.
+
+**Python loads, dbt decides.** Processing is lossless. It adds NUTS codes, stacks the datasets of a domain and keeps every dimension the APIs return. It removes nothing but rows without a value and EU and euro-area aggregates, and it fails if two rows of a dataset are indistinguishable. Which dataset, edition, indicator and unit to use is decided in dbt, where the choice is visible and tested.
+
+**Views inside, tables outside.** Staging and intermediate models are views; everything in `aiccon_marts` is a table. Tests that must block sit on the views. When one fails, dbt skips what is built from it, so the tables keep last month's contents instead of showing wrong data.
+
+| BigQuery dataset | Written by | Contents |
+|---|---|---|
+| `aiccon_raw` | `database/load_raw.py` | Each domain's latest processed file, unchanged, and `load_log`, one row per load |
+| `aiccon_staging` | dbt | Nine seeds, `stg_*` views (renamed, typed, out-of-scope rows labelled) and `int_*` views (indicators, units and codes harmonised) |
+| `aiccon_marts` | dbt | `dim_*`, `fact_*`, `mart_*` and `status_legend` |
+| `aiccon_dbt_test__audit` | dbt | One table per test with the rows that failed it, empty when it passes |
+
+Local builds write to `dev_staging`, `dev_marts` and `dev_dbt_test__audit`, and read `dev_raw`, so they never touch production.
 
 ---
 
-## Thematic domains
+## Tables in `aiccon_marts`
 
-The database is organised into thematic domains. Each domain is a self-contained set of datasets sharing the same geographic and time dimensions. All domains share the same dimension tables, so adding a new domain never requires changing existing tables.
+| Table | One row per |
+|---|---|
+| `mart_labour_rates_regional` | Italian territory, year, indicator and gender: ISTAT headline rates |
+| `mart_labour` | labour observation, with labels: every dataset, frequency and breakdown |
+| `mart_se_employment_eu` | country and year: employment in NACE sections O to U |
+| `mart_se_local_units_regional` | Italian territory, year and NACE division: local units |
+| `mart_se_volunteering` | volunteering survey cell, 2013 and 2023, measures side by side |
+| `mart_se_association` | association survey cell, yearly from 2010, rate and thousands side by side |
+| `fact_labour`, `fact_social_economy` | observation, codes only |
+| `dim_geography`, `dim_time`, `dim_indicator`, `dim_source` | territory, period, indicator, dataset |
+| `status_legend` | provider and observation flag |
 
-| Domain | Status | Description |
-|---|---|---|
-| **Social economy** | ✅ Active | Volunteering rates, associationism, employment in social sectors, local units by NACE |
-| **Labour** | ✅ Active | Employment, unemployment and inactivity rates, NEETs, labour force by NACE: Italy (NUTS3) and EU comparison |
-| **Immigration** | 🔲 Stub | Resident foreign population, permits, asylum applications |
-| **Welfare** | 🔲 Stub | Social spending, services, long-term care |
-| **Poverty** | 🔲 Stub | At-risk-of-poverty, material deprivation, inequality |
-| **SDGs** | 🔲 Stub | Italy and EU progress on Agenda 2030 indicators |
-| **Housing** | 🔲 Stub | Affordability, social housing, homelessness |
-
-New domains can be added without modifying the existing database structure. See [Adding a new domain](#adding-a-new-domain) below.
+Facts and dimensions join on codes (`nuts_code`, `period_code`, `indicator_code`, `dataset_code`), not on numeric keys. Filters and caveats are in the [data dictionary](docs/data_dictionary.md), and column definitions in the `.yml` files beside the models in `dbt/models/marts/`.
 
 ---
 
 ## Data sources
 
-### APIs (automated)
-
-| Source | Access | Coverage |
+| Source | Access | What is held |
 |---|---|---|
-| Eurostat | SDMX / JSON API | EU27, NUTS0–2, all available years |
-| ISTAT | SDMX REST API (`esploradati.istat.it/SDMXWS/rest`) | Italy, NUTS0–3, all available years |
+| Eurostat | JSON API | From 2021. National figures for EU members and nine other European countries; Italy also by region, and by province for `nama_10r_3empers` |
+| ISTAT | SDMX REST API (`esploradati.istat.it/SDMXWS/rest`) | Italy. Labour from 2015 (NEET from 2018; regions and provinces from 2018), volunteering 2013 and 2023, associations from 2010 |
 
-ISTAT limits its SDMX service to 5 queries per minute per IP address and blocks addresses that exceed it for one to two days. `base_loader.py` therefore spaces requests to ISTAT at least 13 seconds apart, retries included. This adds up to about five minutes to a full run.
+The start years are set in the fetch modules under `ingestion/api_sources/`. The 28 datasets are listed in the [data dictionary](docs/data_dictionary.md#datasets), and notes on each source in [`docs/source_log.md`](docs/source_log.md).
 
-### Manual downloads (not automated)
+ISTAT limits its SDMX service to 5 queries per minute per IP address and blocks addresses that exceed it for one to two days. `base_loader.py` therefore spaces requests to ISTAT at least 13 seconds apart, retries included, which adds about five minutes to a full run.
 
-| Source | Coverage | Notes |
-|---|---|---|
-| RUNTS | Italy | Registry of third sector entities (post-2022); download from MLPS portal |
-| Registro Imprese / Camere di Commercio | Italy, provincial | Cooperative register; export from InfoCamere |
-| Agenzia delle Entrate | Italy | Fiscal data on nonprofits; annual publication |
-| Ministero dell'Interno | Italy | Asylum and permit data not in ISTAT API |
-
-Manual files are stored in `ingestion/manual_sources/` and are **not committed to Git**. Record the download date, source URL, and file description in `docs/source_log.md` each time they are refreshed.
+RUNTS, the Registro Imprese and Agenzia delle Entrate have no API in use here and are not loaded. Files downloaded by hand would go in `ingestion/manual_sources/`, which Git ignores, with an entry in `docs/source_log.md`.
 
 ---
 
@@ -93,80 +98,51 @@ Manual files are stored in `ingestion/manual_sources/` and are **not committed t
 
 ```
 aiccon_database_platform/
-├── ingestion/
-│   ├── api_sources/
-│   │   ├── social_economy/
-│   │   │   ├── eurostat.py          fetches Eurostat social economy datasets
-│   │   │   └── istat.py             fetches ISTAT social economy datasets
-│   │   └── labour/
-│   │       ├── eurostat_labour.py   fetches Eurostat labour market datasets
-│   │       └── istat_labour.py      fetches ISTAT labour market datasets (RFL)
-│   ├── loaders/
-│   │   ├── base_loader.py           shared base class, retry logic, ISTAT pacing, parquet I/O
-│   │   └── gcs_uploader.py          writes raw and processed parquet to GCS
-│   └── manual_sources/              raw downloaded files (gitignored)
-│
-├── processing/
-│   ├── harmonise/
-│   │   ├── nuts_mapper.py           ISTAT codes → NUTS codes
-│   │   └── legal_form_normaliser.py source legal forms → unified categories
-│   ├── integrate/
-│   │   ├── merge_social_economy.py  harmonise + merge all social economy sources
-│   │   └── merge_labour.py          harmonise + merge all labour sources
-│   ├── mappings/
-│   │   ├── nuts_istat.csv           NUTS 2024 ↔ ISTAT territorial codes (all 107 provinces)
-│   │   ├── legal_form_map.csv       Italian legal forms ↔ unified categories ↔ NACE
-│   │   ├── nace_labels.csv          NACE Rev.2 codes with Italian/English labels
-│   │   ├── sdg_indicators.csv       SDG goal+target ↔ ISTAT/Eurostat indicator codes
-│   │   └── domain_sources.csv       source registry with priority and coverage
-│   └── pipeline.py                  orchestrates processing for all active domains
-│
-├── database/
-│   ├── build_db.py                  loads processed parquet from GCS into BigQuery
-│   ├── schema/
-│   │   ├── dimensions.sql           shared dimension tables (geo, time, source, legal form, indicator)
-│   │   ├── fact_tables.sql          one fact table per domain, stubs for future domains
-│   │   └── views.sql                analytical views (legacy; to be superseded by dbt marts)
-│   └── tests/
-│       └── test_integrity.py        post-load integrity checks (see "Integrity checks")
-│
-├── dbt/                             (planned) staging and mart models
-├── genai/                           monthly digest (see "Monthly digest")
-│   ├── facts.py                     what changed since last month, from processed-file metadata
-│   ├── overview.py                  opening paragraph with Gemini: placeholders, checks, fallback
-│   ├── render.py                    deterministic Italian markdown
-│   ├── summarise.py                 entry point: facts → paragraph → markdown → GCS
-│   └── dataset_labels.csv           Italian dataset labels used in the digest
-├── tests/
-│   └── test_overview.py             unit tests for the paragraph checks (no network)
-├── scratch/                         local trial outputs (gitignored)
-├── query_app/                       (planned) Streamlit NL query interface
-│
-├── .github/
-│   └── workflows/
-│       └── pipeline.yml             monthly schedule + manual runs, then integrity checks
-│
-├── config/
-│   ├── settings.yaml                GCS layout, BigQuery location, active domains, API scope
-│   └── .env.example                 template for local environment variables (copy to .env)
-│
-├── docs/
-│   ├── data_dictionary.md           field definitions and units for every table
-│   ├── source_log.md                download dates, dataset codes, known issues
-│   ├── decisions.md                 architectural and data decisions with rationale
-│   └── maintenance.md               how to add new domains
-│
 ├── run_pipeline.py                  entry point: ingest → process → database
-├── pyproject.toml, uv.lock          local environment managed by uv
-├── .gitignore
-└── README.md
+├── ingestion/
+│   ├── api_sources/{domain}/        one fetch module per provider
+│   └── loaders/
+│       ├── base_loader.py           configuration, retries, ISTAT pacing, raw parquet
+│       └── gcs_uploader.py          processed parquet and pipeline log
+├── processing/
+│   ├── pipeline.py                  runs the merge of each active domain
+│   ├── harmonise/nuts_mapper.py     ISTAT territorial codes → NUTS codes
+│   ├── integrate/
+│   │   ├── common.py                the lossless merge shared by all domains
+│   │   ├── merge_labour.py          datasets and dimensions of the labour domain
+│   │   └── merge_social_economy.py  the same for the social economy
+│   └── mappings/                    reference CSVs read by Python and by dbt
+├── database/load_raw.py             processed parquet → aiccon_raw
+├── dbt/
+│   ├── dbt_project.yml, profiles.yml
+│   ├── load_env.ps1                 loads config/.env into a PowerShell window
+│   ├── seeds/                       reference CSVs read by dbt only
+│   ├── models/                      staging/, intermediate/, marts/ (core, labour, social_economy)
+│   ├── macros/                      SQL rules shared by both domains
+│   ├── tests/                       single tests, and reusable ones in generic/
+│   └── analyses/                    queries for checking and profiling, never built
+├── genai/                           monthly digest
+├── tests/                           offline Python tests (pytest)
+├── config/
+│   ├── settings.yaml                storage layout, active domains, digest settings
+│   └── .env.example                 template for local environment variables
+├── docs/
+│   ├── data_dictionary.md           reader's guide to the tables
+│   ├── decisions.md                 decisions, with reasons
+│   ├── adding_new_domain.md         checklist for a new domain
+│   └── source_log.md                notes on each source
+├── .github/
+│   ├── workflows/pipeline.yml       monthly schedule and manual runs
+│   └── scripts/dbt_summary.py       dbt results → the run's Summary page
+├── pyproject.toml, uv.lock          dependencies, locked
+└── scratch/                         local outputs (not in Git)
 ```
 
 ---
 
-## Setup (local)
+## Local setup
 
-**Requirements**: Python 3.12, [uv](https://docs.astral.sh/uv/), access to the GCP project `aiccon-database-platform`.
+**Requirements**: Python 3.12, [uv](https://docs.astral.sh/uv/), and access to the Google Cloud project `aiccon-database-platform`. Commands are for PowerShell.
 
 ```powershell
 git clone https://github.com/greenalexander/aiccon_database_platform.git
@@ -175,84 +151,122 @@ uv sync
 copy config\.env.example config\.env
 ```
 
-`uv sync` creates .venv from uv.lock, including the dev group (Jupyter, DuckDB, pytest). GitHub Actions installs the same lock without the dev group `uv sync` creates `.venv` from `uv.lock`. Alternatively, `pip install -r requirements.txt` in any Python 3.12 environment installs exactly what the pipeline needs (this is what GitHub Actions does).
-
-**Dependencies.** Add packages the pipeline imports with uv add <package>, and local-only tools with uv add --group dev <package>. Both update uv.lock, which must be committed. GitHub Actions installs with uv sync --locked, which fails if uv.lock is out of date with pyproject.toml
-
-**Environment variables.** Edit `config/.env` and set:
+`uv sync` creates `.venv` from `uv.lock` with the pipeline's packages, dbt and the local tools (Jupyter, DuckDB, pytest). Then edit `config/.env`:
 
 | Variable | Value |
 |---|---|
 | `GCS_BUCKET` | `data-aiccon-database-platform` |
 | `BQ_PROJECT` | `aiccon-database-platform` |
-| `BQ_DATASET` | `aiccon_data` |
 | `GOOGLE_APPLICATION_CREDENTIALS` | path to the local service account key, e.g. `config/service-account-key.json` |
+| `GEMINI_API_KEY` | only to write the digest's paragraph locally (see [Monthly digest](#monthly-digest-gemini)) |
 
-The code loads `config/.env` if it exists but never overrides variables that are already set, so the same code runs unchanged in GitHub Actions, where no `.env` exists.
+The Python code loads `config/.env` if it exists and never overrides variables already set, so the same code runs unchanged in GitHub Actions, where there is no `.env`. dbt does not read `.env`: `dbt\load_env.ps1` loads it into the PowerShell window instead.
 
-**Local GCP credentials.** Local runs authenticate as the service account `aiccon-pipeline@aiccon-database-platform.iam.gserviceaccount.com` using a key file. The key must never be committed: `.gitignore` excludes `.env` and every `*.json` file. GitHub Actions does **not** use this key (see below).
+Local runs authenticate as `aiccon-pipeline@aiccon-database-platform.iam.gserviceaccount.com` with a key file. The key must never be committed: `.gitignore` excludes `.env` and every `*.json` file. GitHub Actions does not use it.
+
+**Dependencies.** Add a package the pipeline imports with `uv add <package>`, a local tool with `uv add --group dev <package>`, and commit `uv.lock`. GitHub Actions installs with `uv sync --locked`, which fails if the lock does not match `pyproject.toml`. dbt is pinned to 1.12. Do not install the PyPI package called `dbt`, which is version 2.
 
 ---
 
 ## Running the pipeline
 
-**Full update** (all stages, all active domains):
-```bash
-python run_pipeline.py
+**A local run writes to production** unless the test overrides below are set: to the same bucket, and to `aiccon_raw`, which the production views read at once. For production, prefer a manual run on GitHub.
+
+```powershell
+uv run python run_pipeline.py                            # all stages, all active domains
+uv run python run_pipeline.py --stage process            # one stage: ingest, process or database
+uv run python run_pipeline.py --domain social_economy    # one domain
 ```
 
-**Single stage**:
-```bash
-python run_pipeline.py --stage ingest     # fetch from APIs, write raw parquet to GCS
-python run_pipeline.py --stage process    # re-process existing raw files
-python run_pipeline.py --stage database   # reload BigQuery from processed files (fastest)
+The command ends with exit code 1 if any stage fails, including a dataset that an API did not return. Later stages still run.
+
+`run_pipeline.py` stops at `aiccon_raw`. The tables people use are built by dbt, a separate step.
+
+### Running dbt
+
+Each new PowerShell window needs the environment loaded once, from the repository root. dbt commands are then run from `dbt/`:
+
+```powershell
+.\dbt\load_env.ps1
+cd dbt
+uv run dbt parse                     # checks YAML and templates in seconds, without BigQuery
+uv run dbt build                     # seeds, models and tests into the dev_ datasets
+uv run dbt build -s int_labour+      # one model and everything built from it
+uv run dbt show -s build_counts --limit 50 --output json    # run an analysis
+uv run dbt show --inline "select count(*) as n from {{ ref('mart_labour') }}"
 ```
 
-**Single domain** (useful when building or debugging a domain):
-```bash
-python run_pipeline.py --domain social_economy
+The default target is `dev`. `--target prod` points a command at the production datasets: useful with `dbt show` to check figures, while `dbt build --target prod` is normally left to GitHub Actions. A full build has 228 nodes (9 seeds, 21 models, 198 tests) and takes about three and a half minutes.
+
+### Testing without touching production
+
+Two variables redirect everything Python writes. They last for the PowerShell window in which they are set.
+
+```powershell
+$env:AICCON_GCS_PREFIX = "aiccon-data-test"    # files go under another folder of the bucket
+$env:AICCON_RAW_DATASET = "dev_raw"            # raw tables go where dbt's dev target reads them
+uv run python run_pipeline.py
 ```
 
-**Integrity checks** (run automatically after every GitHub run):
-```bash
-python -m database.tests.test_integrity
-python -m database.tests.test_integrity --domain labour
-```
+Then build with dbt's default target. To work on dbt alone with current data, set only `AICCON_RAW_DATASET` and run `uv run python -m database.load_raw`, which copies production's latest processed files into `dev_raw`. `Remove-Item Env:AICCON_GCS_PREFIX` clears a variable.
 
-The pipeline exits with code 1 if any stage fails, including a dataset that an API failed to return. Later stages still run: if a download fails, processing falls back to the previous raw file for that dataset.
+The offline tests of the merge and of the digest need no network: `uv run pytest`. GitHub Actions does not run them.
 
-### When to run which stage
+### What to run after a change
 
-| Situation | Command |
+| Change | Run |
 |---|---|
-| Monthly update | Automatic (GitHub Actions), or `python run_pipeline.py` |
-| Fixed a mapping CSV, no new data needed | `--stage process`, then `--stage database` |
-| Fixed a bug in the database loader | `--stage database` |
-| Building a new domain | `--domain {new_domain}` |
+| A dbt model, test or seed | `dbt build` |
+| Codes in `nuts_istat.csv`, or a merge module | stage `process`, stage `database`, then `dbt build` |
+| A fetch module | all stages for that domain, then `dbt build` |
+| A country that Eurostat publishes for the first time | add it to `dbt/seeds/countries.csv`, then `dbt build` |
+| `uv.lock` | a manual run on the branch, since it changes what GitHub Actions installs |
+| Documentation, or descriptions in dbt's `.yml` files | `dbt parse` |
+
+To test a branch in production conditions, start the workflow by hand and choose the branch under **Use workflow from**. Such a run writes to production like any other. Pull requests show no checks, because the workflow has no pull request trigger.
+
+### Reference CSVs
+
+Each reference CSV exists once. Those in `processing/mappings/` are seeds too: dbt loads every CSV in that folder. One meant for Python alone needs `+enabled: false` under `seeds:` in `dbt_project.yml`. Code columns are declared as strings there, so that `01` keeps its zero.
+
+Edit the CSVs in VS Code and never save them from Excel. With Italian regional settings Excel splits lines at semicolons and adds `;;;` to the end of each, which breaks the load.
 
 ---
 
 ## Automated runs (GitHub Actions)
 
-The workflow is defined in `.github/workflows/pipeline.yml`.
+The workflow is `.github/workflows/pipeline.yml`.
 
 ### When it runs
 
-- **Scheduled:** at 06:17 UTC on the 1st of every month (07:17 Italian time in winter, 08:17 in summer). Cron schedules in GitHub Actions are in UTC. GitHub may start scheduled runs late at busy times, which is why the minute is not :00.
-- **Manually:** on GitHub, go to **Actions → Monthly pipeline → Run workflow**, choose a stage (`all`, `ingest`, `process`, `database`) and a domain (`all`, `social_economy`, `labour`), tick or untick the integrity checks, and choose whether to write this month's digest (off by default, because it overwrites the existing one). `--stage database` is a quick test: it takes about two minutes and makes no API calls.
+- **On schedule:** 06:17 UTC on the 1st of every month (07:17 in Italy in winter, 08:17 in summer). GitHub's schedule is best effort: a run can start hours late or be dropped, and a dropped run sends no message. If there is no run by the 2nd, start one by hand with stage `all`, domain `all` and the digest ticked.
+- **By hand:** **Actions → Monthly pipeline → Run workflow**. Choose a stage (`all`, `ingest`, `process`, `database`), a domain (`all`, `social_economy`, `labour`) and whether to write this month's digest, which is off by default because it overwrites the existing one. Stage `database` makes no API calls: it reloads the latest processed files and rebuilds dbt.
 
-Only one run can be active at a time; a run started while another is in progress waits for it.
+Only one run is active at a time; a second one waits.
 
 ### What a run does
 
-1. Checks out the repository on a fresh Ubuntu 24.04 machine (a GitHub-hosted *runner*).
-2. Authenticates to Google Cloud with Workload Identity Federation.
-3. Installs uv and Python 3.12, then the locked runtime dependencies (uv sync --locked --no-dev)
-4. Runs `python run_pipeline.py` with the chosen stage and domain.
-5. Runs the integrity checks. They run **even if the pipeline failed**, but not if the run was cancelled or never reached the pipeline step.
-6. Writes the monthly digest (see [Monthly digest](#monthly-digest-gemini)), under the same condition as the integrity checks. Scheduled runs always write it; manual runs only when **write_digest** is ticked.
+1. Checks out the repository on a fresh Ubuntu machine and authenticates to Google Cloud.
+2. Installs uv, Python 3.12 and the locked packages, without the local tools.
+3. **Run pipeline:** `run_pipeline.py` with the chosen stage and domain.
+4. **Build dbt models:** `dbt build --target prod`, when the stage is `all` or `database`. It always builds both domains.
+5. **Summarise dbt run** and **Keep dbt artefacts:** a table of results on the run's Summary page under "dbt build", and `run_results.json` and `dbt.log`, which can be downloaded for 7 days.
+6. **Write monthly digest:** always on schedule, on manual runs only if ticked. A second job publishes it as a GitHub release.
 
-The run is marked as failed if the pipeline, the integrity checks or the digest step fails. The digest step fails only if it cannot read the processed files or write to GCS; Gemini problems never fail it. The integrity report and the digest appear on the run's **Summary** page.
+Steps 4 to 6 run even if the pipeline step failed, but not if the run was cancelled or never got that far.
+
+### What happens when something fails
+
+| What fails | Effect on the data | Run |
+|---|---|---|
+| A dataset cannot be fetched | Processing uses its latest earlier raw file; the digest lists it as not updated | fails |
+| Processing of a domain | Nothing is written for it; its previous processed file is loaded | fails |
+| The load of a raw table | The previous table stays | fails |
+| A blocking dbt test | The tables built from it are skipped and keep their contents | fails |
+| A dbt test on a fact or mart | That table has already been replaced, so the test is an alarm; anything built from it is skipped | fails |
+| A dbt warning, such as a dataset not extracted for more than 45 days | None | passes |
+| Gemini | The digest uses its template paragraph | passes |
+| Reading or writing the digest's files | No digest | fails |
 
 ### Authentication: Workload Identity Federation
 
@@ -264,14 +278,16 @@ No service account key is stored in GitHub. On each run, GitHub issues a short-l
 | Provider | `aiccon-data-repo`, issuer `https://token.actions.githubusercontent.com` |
 | Attribute condition | `assertion.repository == 'greenalexander/aiccon_database_platform'` |
 | Service account | `github-actions-pipeline@aiccon-database-platform.iam.gserviceaccount.com` |
-| Its roles | `roles/storage.objectAdmin` on the bucket; `roles/bigquery.dataEditor` and `roles/bigquery.jobUser` on the project |
-| Who may impersonate it | `roles/iam.workloadIdentityUser` granted to `principalSet://…/workloadIdentityPools/github/attribute.repository/greenalexander/aiccon_database_platform` |
+| Its roles | `roles/storage.objectAdmin` and `roles/storage.bucketViewer` on the bucket; `roles/bigquery.dataEditor` and `roles/bigquery.jobUser` on the project |
+| Who may impersonate it | `roles/iam.workloadIdentityUser` granted to `principalSet://.../workloadIdentityPools/github/attribute.repository/greenalexander/aiccon_database_platform` |
 
 **If the repository is renamed or moved** (for example to an AICCON organisation account), authentication will stop working until both the attribute condition and the `workloadIdentityUser` binding are updated to the new `owner/repo` name.
 
+`roles/storage.bucketViewer` is needed because BigQuery reads the bucket's metadata (`storage.buckets.get`) when it loads a file from Cloud Storage, and `objectAdmin` does not include that permission.
+
 ### Configuration: repository variables and one secret
 
-The workflow reads five **repository variables** (Settings → Secrets and variables → Actions → Variables). None of them is a credential.
+The workflow reads four **repository variables** (Settings → Secrets and variables → Actions → Variables). None of them is a credential.
 
 | Variable | Value |
 |---|---|
@@ -279,20 +295,12 @@ The workflow reads five **repository variables** (Settings → Secrets and varia
 | `GCP_SERVICE_ACCOUNT` | `github-actions-pipeline@aiccon-database-platform.iam.gserviceaccount.com` |
 | `GCS_BUCKET` | `data-aiccon-database-platform` |
 | `BQ_PROJECT` | `aiccon-database-platform` |
-| `BQ_DATASET` | `aiccon_data` |
 
-It also reads one **secret** (Settings → Secrets and variables → Actions → Secrets): `GEMINI_API_KEY`, the Gemini API key for the monthly digest. It is passed only to the digest step, and GitHub masks it as `***` in logs.
+It also reads one **secret**, `GEMINI_API_KEY`, for the monthly digest. It is passed only to the digest step, and GitHub masks it as `***` in logs.
 
 ### Notifications
 
 GitHub emails the outcome of a run according to your personal notification settings (the Actions section of your GitHub notification settings, where you can choose to be notified of failed runs only). Notifications for **manual** runs go to whoever started the run. Notifications for **scheduled** runs go to whoever created the workflow or last edited its `cron` line, or to whoever last re-enabled the workflow after it was disabled.
-
-### When a run fails
-
-1. Open the run in the Actions tab, click the job **pipeline**, and expand the step with the red cross. The cog icon offers the raw log.
-2. Check the run's **Summary** page for the integrity report.
-3. If ISTAT is the cause (HTTP 500 errors from `esploradati.istat.it`), check `https://esploradati.istat.it/SDMXWS/rest/dataflow/all/all/latest` in a browser. When it returns XML again, re-run the workflow by hand. ISTAT's SDMX service has outages lasting hours to a day; the data browser can work while the SDMX service does not. There is deliberately no automatic retry.
-4. Otherwise, follow [Debugging failures](#debugging-failures).
 
 ### Keeping the schedule alive
 
@@ -300,71 +308,30 @@ In public repositories, GitHub disables scheduled workflows after 60 days withou
 
 ### Cost
 
-GitHub Actions is free for public repositories on standard runners. A full run takes roughly 15–25 minutes, depending on ISTAT. BigQuery and GCS usage stays within the free tier; integrity-check queries are capped at 1 GB billed each. Gemini calls use the free tier of a separate project with no billing account, so they cannot be charged.
+GitHub Actions is free for public repositories on standard runners. BigQuery and Cloud Storage use is designed to stay within the free tier (10 GB of storage and 1 TB of queries per month in BigQuery). Loads from Cloud Storage are free, and every dbt query is capped at 1 GB billed in `dbt/profiles.yml`. Gemini calls use a separate project with no billing account, so they cannot be charged.
 
 ---
 
-## Integrity checks
+## When a run fails
 
-`database/tests/test_integrity.py` checks the BigQuery dataset after each load. It exits with code 1 if any check **FAILs** or **could not run**; **WARN** results are reported but never fail a run. In GitHub Actions it also writes a markdown report to the run's Summary page.
+1. Open the run in the Actions tab. The **Summary** page lists every dbt node that did not succeed, with its message. For anything else, open the job **pipeline** and expand the step with the red cross.
+2. **HTTP 500 errors from `esploradati.istat.it`** mean an ISTAT outage. They last from hours to a day, and the data browser can work while the SDMX service does not. Nothing is lost: the run uses the previous raw files. Check `https://esploradati.istat.it/SDMXWS/rest/dataflow/all/all/latest` in a browser and, when it returns XML again, run the workflow with stage `all` and the digest ticked. There is deliberately no automatic retry.
+3. **A failed dbt test** leaves its failing rows in `aiccon_dbt_test__audit`, in a table named after the test, replaced on every run. For `accepted_values` tests the table holds only the values and their counts; query the tested view for the rows.
+4. **A failed processing stage** names the dataset and the cause in the log: an undeclared column, or rows that share every dimension.
+5. `pipeline_log.json`, in `aiccon-data/database/` in the bucket, summarises the most recent run of `run_pipeline.py`.
 
-**Dimension tables** (always checked): row counts, required columns not null, surrogate and natural key uniqueness, Italian NUTS0/2/3 coverage in `dim_geography`, and Italian codes that did not come from `nuts_istat.csv` (FAIL: they mean the mapping is incomplete).
+To reproduce a failure, set the test overrides and run one stage and one domain, or one module. With `AICCON_GCS_PREFIX` set, stage `process` reads the raw files in the test folder, so run stage `ingest` there first.
 
-**Fact tables** (one block per domain, configured in `FACT_CHECKS`): row count, nulls and `fact_key` uniqueness; grain duplicates (the signature of a double load); orphan foreign keys; plausible value bounds (counts ≥ 0, rates 0–100); rows from each expected provider; Italian NUTS coverage; number of other countries; expected indicators and frequencies; optional columns not entirely empty; and (WARN) whether each expected dataset is present and was extracted within 45 days (`--max-age-days` to change).
+```powershell
+uv run python run_pipeline.py --stage process --domain social_economy
+uv run python -m ingestion.api_sources.social_economy.istat
+uv run python -m processing.integrate.merge_social_economy
+uv run python -m database.load_raw --domain social_economy
+```
 
-**Known accepted gap:** the labour check expects data for at least **105 of 107** provinces, not 107, because two provinces are currently missing. This is deliberate, so that a failed run always signals something new. Restore 107 in `FACT_CHECKS` once the gap is fixed.
+What each error and each failing test means, and how to fix it, is in [Adding a new domain](docs/adding_new_domain.md#troubleshooting).
 
-**Adding a domain:** add an entry to `FACT_CHECKS`. A domain enabled in `settings.yaml` without an entry produces a WARN.
-
----
-
-## Debugging failures
-
-1. Read the log: locally the terminal, on GitHub the failed step's log. `ERROR` lines include the full Python traceback.
-2. Check `pipeline_log.json` in GCS `aiccon-data/database/` for a structured JSON summary of the most recent run.
-3. Run the failing stage in isolation: `python run_pipeline.py --stage process --domain social_economy`
-4. Run individual scripts directly for maximum detail, e.g. `python -m ingestion.api_sources.social_economy.istat` or `python -m database.build_db --domain labour`.
-5. Re-run the integrity checks: `python -m database.tests.test_integrity`
-
----
-
-## Database schema
-
-### Shared dimension tables (never change when adding a domain)
-
-| Table | Description |
-|---|---|
-| `dim_geography` | All territories from EU countries to Italian provinces (NUTS0–3, NUTS 2024), plus ISTAT aggregates such as Nord and Mezzogiorno (`nuts_level` NULL). Retired codes are kept with `is_active = FALSE` |
-| `dim_time` | Annual periods 1990–2030 |
-| `dim_source` | Source registry with priority ranking |
-| `dim_legal_form` | Italian legal forms mapped to unified categories and NACE |
-| `dim_indicator` | Indicator catalogue with Italian and English labels |
-
-Dimension rows keep their surrogate keys across runs; fact tables are replaced in full on every load.
-
-### Fact tables (one per domain)
-
-| Table | Status | Key dimensions |
-|---|---|---|
-| `fact_social_economy` | ✅ Active | `legal_form_key`, `nace_code`, `gender`, `age_group`, `volunteering_form`, `org_type`, `association_type` |
-| `fact_labour` | ✅ Active | `nace_code`, `gender`, `age_group`, `education`, `citizenship`, `frequency`, `period_label`, `adjustment` |
-| `fact_immigration` | 🔲 Stub | `nationality`, `permit_type`, `migration_flow` |
-| `fact_welfare` | 🔲 Stub | `service_type`, `beneficiary_group` |
-| `fact_poverty` | 🔲 Stub | `population_group`, `deprivation_type` |
-| `fact_sdg` | 🔲 Stub | `sdg_goal`, `sdg_target` |
-| `fact_housing` | 🔲 Stub | `tenure_type` |
-
-`fact_labour` mixes annual, quarterly and monthly rows, all attached to the annual `time_key`, and stores totals next to their components. Any aggregation must filter on `frequency` and on the relevant totals; the planned dbt marts will encode this once.
-
-### dbt marts (*planned*)
-
-PowerBI and the query app will connect to mart models rather than the raw fact tables.
-
-**Social economy marts:** `mart_social_economy` (full flat model), `mart_se_volunteering_national`, `mart_se_volunteering_regional`, `mart_se_associationism_national`, `mart_se_employment_eu`, `mart_se_local_units_regional`.
-
-**Labour marts:** `mart_labour` (full flat model), `mart_labour_rates_italy`, `mart_labour_rates_regional`, `mart_labour_neet`, `mart_labour_employment_by_nace`, `mart_labour_unemployment_by_education`, `mart_labour_employment_edu_citizenship`, `mart_labour_force_monthly`.
-
-When the marts exist, list them under `"views"` in `FACT_CHECKS` so the integrity checks confirm they exist and return rows.
+dbt never drops the table of a model or test that has been removed or renamed. Changing a test's arguments also renames its audit table. Such orphans stay in BigQuery until dropped by hand.
 
 ---
 
@@ -384,8 +351,9 @@ The checks guarantee that numbers, months and dataset names are correct. They ca
 
 ### Outputs and visibility
 
-The Actions log shows statuses, model names, HTTP status codes and token counts, never prompts or Gemini output. The digest itself appears on the run's Summary page, which is public because the repository is public; it contains only dataset names, periods and counts. 
-Each digest is also published as a GitHub release (tag digest-YYYY-MM) by a separate job that has write access to the repository but no Google credentials; colleagues read it on the repository’s Releases page.
+The Actions log shows statuses, model names, HTTP status codes and token counts, never prompts or Gemini output. The digest itself appears on the run's Summary page, which is public because the repository is public; it contains only dataset names, periods and counts.
+
+Each digest is also published as a GitHub release (tag `digest-YYYY-MM`) by a separate job that has write access to the repository but no Google credentials; colleagues read it on the repository's Releases page.
 
 ### Gemini setup
 
@@ -393,58 +361,38 @@ The API key belongs to a separate Google Cloud project, `aiccon-digest`, which h
 
 ### Running it
 
-```bash
-python -m genai.summarise --month 2026-11 --no-upload            # writes scratch/digest_2026-11.md and .json
-python -m genai.summarise --month 2026-11 --no-upload --no-llm   # template paragraph, no Gemini call
-python -m genai.summarise                                        # current month, writes to GCS
-python -m genai.overview --facts scratch/facts.json --dry-run     # show the prompt without calling Gemini
-python -m pytest tests/test_overview.py                          # unit tests, no network
+```powershell
+uv run python -m genai.summarise --month 2026-11 --no-upload            # writes to scratch/
+uv run python -m genai.summarise --month 2026-11 --no-upload --no-llm   # template paragraph, no Gemini call
+uv run python -m genai.summarise                                        # current month, writes to GCS
+uv run python -m genai.facts --out scratch/facts.json                   # the facts alone
+uv run python -m genai.overview --facts scratch/facts.json --dry-run    # the prompt, without calling Gemini
 ```
 
-Running the digest for a month overwrites that month's files. A run makes at most one Gemini request per model and retry: nine with the current settings.
+Running the digest for a month overwrites that month's files. A run makes at most nine Gemini requests: three models, three tries each.
 
-Dataset labels live in `genai/dataset_labels.csv`; a dataset without a label appears under its code.
-
-## Natural language query interface (*planned*)
-
-A Streamlit app (`query_app/app.py`) will accept plain-language questions, generate SQL with Gemini using the schema and `docs/data_dictionary.md`, validate table and column names before execution, and show the results with the generated SQL. Ambiguous questions will be returned with a clarifying prompt rather than executed.
+Dataset labels are in `genai/dataset_labels.csv`; a dataset without a label appears under its code.
 
 ---
 
 ## Adding a new domain
 
-The social economy and labour domains are the templates. For each new domain:
-
-1. **Create fetcher scripts** in `ingestion/api_sources/{domain}/`, following `labour/eurostat_labour.py` and `labour/istat_labour.py`.
-2. **Create a merge script** at `processing/integrate/merge_{domain}.py`, following `merge_labour.py`.
-3. **Register it**:
-   - `run_pipeline.py` → add loader classes to `DOMAIN_INGESTION_CLASSES`
-   - `processing/pipeline.py` → add to `DOMAIN_PROCESSORS`
-   - `database/build_db.py` → add a loader with `@domain_loader("{domain}")`
-   - `config/settings.yaml` → set `enabled: true`
-4. **Fill in the stubs**: replace the `-- TODO` columns in `database/schema/fact_tables.sql`.
-5. **Add integrity checks**: add an entry to `FACT_CHECKS` in `database/tests/test_integrity.py`.
-6. **Update the mappings**: `processing/mappings/domain_sources.csv` (source rows) and `nace_labels.csv` if needed.
-7. **Update the GitHub workflow**: add the domain to the `domain` options in `.github/workflows/pipeline.yml` so it can be run on its own.
-8. **Update the digest**: add the domain to `DOMAIN_MODULES` in `genai/facts.py` and to `DOMINI` in `genai/render.py`, and add its datasets to `genai/dataset_labels.csv`.
-9. **Add any new packages** with `uv add`, and commit `uv.lock`.
-10. **Document**: `docs/data_dictionary.md`, `docs/source_log.md`, and `docs/decisions.md` for any non-obvious choice.
+Follow the checklist in [docs/adding_new_domain.md](docs/adding_new_domain.md). The labour and social economy domains are the templates.
 
 ---
 
 ## Known limitations
 
-- **NACE O-U at NUTS2**: Eurostat regional employment (`nama_10r_3empers`) only provides the O-U aggregate at NUTS2. Q, P and S94 are not separable at regional level. Use `lfsa_egan22d` for sector detail (national level only).
-- **Labour sub-national scope**: Eurostat LFS regional datasets (`lfst_r_lfu3rt`, `lfst_r_lfur2gan`, `lfst_r_lfe2emprtn`) are fetched for all countries, but non-Italian sub-national rows are dropped when loading. Other countries are represented at NUTS0 only.
-- **NEET series starts 2018**: both ISTAT NEET datasets begin in 2018.
-- **Provincial labour coverage**: 105 of 107 provinces currently have data (see Integrity checks).
-- **ISTAT SDMX availability**: the SDMX service has outages, and requests are paced to respect its 5-per-minute limit. A failed monthly run caused by ISTAT is re-run by hand.
-- **RUNTS, Registro Imprese, Agenzia delle Entrate** are not available through APIs and require manual download and integration.
-- **Multi-indicator ISTAT dataflows**: several ISTAT social-economy dataflows (`VOLON1_*`, `VOLON_ORG1_*`, `AVQ_PERSONE_*`) contain more than one indicator, distinguished by a `data_type` (and sometimes `measure`) dimension that processing does not keep; `FORZLVMENS1_1` contains several published editions of each observation; and the social-economy copy of `lfsa_egan22d` drops sex and age. Priority resolution then keeps one arbitrary row per observation, and `VOLON1_4` and `VOLON1_5` are dropped entirely. These series should not be used for analysis until the merge is fixed. The integrity checks cannot detect this, because de-duplication makes the output unique by construction.
-- **Gemini availability on the free tier**: in testing (November 2026) the models often returned HTTP 503 ("high demand"). The digest then tries the next model, and finally uses the template paragraph.
-- **BigQuery free tier**: the project is designed to stay within BigQuery's free tier (10 GB storage, 1 TB queries per month).
+- **Employment in social sectors by region** comes only as one figure for NACE sections O to U (`nama_10r_3empers`). Education, health and social work are separate only in `lfsa_egan22d`, at national level.
+- **Regions of other countries** are fetched for some Eurostat datasets but left out by dbt: outside Italy the platform holds national figures only.
+- **Recent years can be estimates or incomplete.** In December 2026 every 2024 figure for Italian local units was flagged as estimated, and 21 of 30 countries had 2024 employment.
+- **NUTS 2024** moved the boundaries of a few Italian units without changing their codes. Which ones has not been checked yet.
+- **Provinces:** ISTAT publishes 105, with Bolzano and Trento as regions only. This is complete coverage, not a gap.
+- **A schedule that stops altogether is not detected** by any check: the recency tests run inside the workflow.
+- **The monthly labour force has no mart yet.** It is in `mart_labour`, latest edition only.
+- **Gemini on the free tier** often answered HTTP 503 in testing (November 2026). The digest then tries the next model, and finally the template paragraph.
 
----
+## Next steps
 
-## Open items
-- Streamlit query app. Before building it, check the Gemini API terms on apps used by people in the EEA (see `docs/decisions.md`).
+- Natural language query app: a Streamlit app that turns questions into SQL over `aiccon_marts`, checks table and column names before running it, and shows the SQL with the results. Before building it, check the Gemini API terms on apps used by people in the EEA (see `docs/decisions.md`).
+- `mart_labour_force_monthly`.

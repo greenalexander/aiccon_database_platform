@@ -1,8 +1,12 @@
+# A description shared by several tables is written once: &name marks the
+# text and *name repeats it (YAML anchors, within this file only).
+
 models:
   - name: fact_labour
     description: >
       One row per in-scope labour observation from ISTAT and Eurostat, at
-      every frequency and territorial level, with harmonised breakdown codes.
+      every frequency, with harmonised breakdown codes: Italy at every
+      territorial level, other countries national only.
       Joins to dim_source on dataset_code, dim_indicator on indicator_code,
       dim_time on period_code and dim_geography on nuts_code. Rates must
       not be summed or averaged across breakdowns; use is_headline for the
@@ -26,46 +30,91 @@ models:
 
     columns:
       - name: dataset_code
-        description: Dataset code as the provider writes it; key to dim_source.
+        description: &dataset_code Dataset code as the provider writes it; key to dim_source.
         data_tests: [not_null]
       - name: provider
-        description: istat or eurostat.
+        description: &provider istat or eurostat.
         data_tests: [not_null]
       - name: indicator_code
-        description: Key to dim_indicator.
+        description: &indicator_code Key to dim_indicator.
         data_tests: [not_null]
       - name: unit
+        description: &unit percentage or thousands_persons.
         data_tests: [not_null]
       - name: period_code
-        description: Period as the source writes it (2023, 2023-Q2, 2023-04); key to dim_time.
+        description: &period_code Period as the source writes it (2023, 2023-Q2, 2023-04); key to dim_time.
         data_tests: [not_null]
       - name: nuts_code
-        description: Key to dim_geography.
+        description: &nuts_code >
+          NUTS code for Italy, Eurostat's two-letter code for other
+          countries; key to dim_geography.
         data_tests: [not_null]
       - name: nace_code
-        description: NACE Rev. 2 code; NULL for datasets without an activity breakdown.
+        description: &nace_code >
+          NACE Rev. 2 division (Q87), or TOTAL for all activities. NULL for
+          datasets without an activity breakdown: only lfsa_egan22d has one.
+      - name: gender
+        description: &gender T (total), M (males) or F (females).
+      - name: age_group
+        description: &age_group >
+          Age band (Y15-64, Y_GE15 for 15 and over). Bands nest and overlap
+          and none counts as a total, so always choose one.
+      - name: education
+        description: &education >
+          ISCED groups ED0-2, ED3_4 and ED5-8, or TOTAL. ISTAT's own codes
+          are matched to these groups by their description, not by an
+          official concordance. NULL when the dataset has no education.
+      - name: citizenship
+        description: &citizenship NAT (nationals), FOR (foreign citizens) or TOTAL. NULL when the dataset has no citizenship.
+      - name: adjustment
+        description: &adjustment >
+          NSA (neither seasonally nor calendar adjusted), the only variant
+          loaded, on FORZLVMENS1_1. NULL for every other dataset.
+      - name: unemployment_duration
+        description: &unemployment_duration Always TOTAL on the ISTAT unemployment datasets; NULL elsewhere.
+      - name: is_total_gender
+        description: &is_total_gender True when gender is T.
+      - name: is_total_age_group
+        description: &is_total_age_group >
+          False on every row, because no age band counts as a total. Filter
+          on age_group or is_headline instead.
+      - name: is_total_education
+        description: &is_total_education True when education is TOTAL or NULL.
+      - name: is_total_citizenship
+        description: &is_total_citizenship True when citizenship is TOTAL or NULL.
+      - name: is_total_adjustment
+        description: &is_total_adjustment True on every row, as NSA is the only variant loaded.
+      - name: is_total_unemployment_duration
+        description: &is_total_unemployment_duration True on every row, as only the total is published.
+      - name: is_total_nace
+        description: &is_total_nace True when nace_code is TOTAL or NULL.
       - name: is_headline
-        description: >
+        description: &is_headline >
           True for the one row per dataset, territory and period with every
-          breakdown at its total and the indicator's headline age band.
+          breakdown at its total and the indicator's headline age band. Only
+          the four rates have such a band. Several datasets publish the same
+          rate (unemployment comes from five), so choose one dataset_code as
+          well.
         data_tests: [not_null]
       - name: value
+        description: &value The figure, in the unit given by unit. Percentages run from 0 to 100.
         data_tests: [not_null]
       - name: status
-        description: >
+        description: &status >
           Observation status as the provider writes it: Eurostat letters,
           combined (b break in series, d definition differs, u low
           reliability, so bdu is all three); ISTAT codes (p provisional).
-          NULL for a normal value. The status_flags seed explains each code.
+          NULL for a normal value. The status_flags seed, copied to the
+          marts as status_legend, explains each code.
       - name: edition
-        description: >
+        description: &edition >
           FORZLVMENS1_1 only: the ISTAT release the value comes from (for
           example 2026M12G2, 2 December 2026), the latest for each
           observation. NULL for every other dataset.
       - name: edition_date
-        description: The edition as a date.
+        description: &edition_date The edition as a date.
       - name: extracted_at
-        description: When the observation was extracted from the provider's API.
+        description: &extracted_at When the observation was extracted from the provider's API.
         data_tests: [not_null]
 
   - name: mart_labour
@@ -73,7 +122,8 @@ models:
       fact_labour with labels and attributes from dim_indicator, dim_time,
       dim_geography, dim_source, nace_labels and breakdown_codes. Same rows
       as fact_labour. Rates must not be summed or averaged across
-      breakdowns; filter on is_headline, or on the is_total_* flags, first.
+      breakdowns. First choose a frequency and a dataset_code, then filter
+      on is_headline, or on one age_group and the other is_total_* flags.
     data_tests:
       - unique_combination:
           arguments:
@@ -90,14 +140,142 @@ models:
               - adjustment
               - unemployment_duration
               - nace_code
+    columns:
+      - name: indicator_code
+        description: *indicator_code
+      - name: indicator_label_it
+        description: &indicator_label_it Italian label of the indicator.
+      - name: indicator_label_en
+        description: &indicator_label_en English label of the indicator.
+      - name: value
+        description: *value
+      - name: unit
+        description: *unit
+      - name: status
+        description: *status
+      - name: period_code
+        description: *period_code
+      - name: frequency
+        description: A (annual), Q (quarterly) or M (monthly, FORZLVMENS1_1 only). Choose one.
+      - name: year
+        description: &year Calendar year of the period.
+      - name: quarter
+        description: 1 to 4 on quarterly and monthly rows; NULL on annual rows.
+      - name: month
+        description: 1 to 12 on monthly rows; NULL on the others.
+      - name: period_start
+        description: First day of the period.
+      - name: nuts_code
+        description: *nuts_code
+      - name: nuts_level
+        description: &nuts_level >
+          0 country, 1 group of regions, 2 region or autonomous province, 3
+          province. NULL for the aggregates (is_aggregate).
+      - name: country_code
+        description: IT for every Italian territory; otherwise the same as nuts_code.
+      - name: nuts_name_it
+        description: &nuts_name_it Name of the territory in Italian.
+      - name: nuts_name_en
+        description: &nuts_name_en Name of the territory in English.
+      - name: region_code
+        description: &region_code NUTS2 code of the region, on regions and provinces; NULL above them.
+      - name: region_name
+        description: &region_name Italian name of the region in region_code.
+      - name: macro_area
+        description: &macro_area >
+          Nord-Ovest, Nord-Est, Centro, Sud or Isole; Nord and Mezzogiorno
+          on those two aggregates. NULL for Italy and other countries.
+      - name: is_aggregate
+        description: &is_aggregate >
+          True for Nord, Mezzogiorno and Trentino-Alto Adige, whose codes
+          join two others with a semicolon and overlap them.
+      - name: nace_code
+        description: *nace_code
+      - name: nace_level
+        description: division, or aggregate for TOTAL. NULL when nace_code is NULL.
+      - name: nace_label_it
+        description: Italian label of nace_code.
+      - name: nace_label_en
+        description: English label of nace_code.
+      - name: gender
+        description: *gender
+      - name: gender_label_it
+        description: &gender_label_it Italian label of gender.
+      - name: gender_label_en
+        description: &gender_label_en English label of gender.
+      - name: age_group
+        description: *age_group
+      - name: age_group_label_it
+        description: &age_group_label_it Italian label of age_group.
+      - name: age_group_label_en
+        description: &age_group_label_en English label of age_group.
+      - name: education
+        description: *education
+      - name: education_label_it
+        description: Italian label of education.
+      - name: education_label_en
+        description: English label of education.
+      - name: citizenship
+        description: *citizenship
+      - name: citizenship_label_it
+        description: Italian label of citizenship.
+      - name: citizenship_label_en
+        description: English label of citizenship.
+      - name: adjustment
+        description: *adjustment
+      - name: adjustment_label_it
+        description: Italian label of adjustment.
+      - name: adjustment_label_en
+        description: English label of adjustment.
+      - name: unemployment_duration
+        description: *unemployment_duration
+      - name: unemployment_duration_label_it
+        description: Italian label of unemployment_duration.
+      - name: unemployment_duration_label_en
+        description: English label of unemployment_duration.
+      - name: is_total_gender
+        description: *is_total_gender
+      - name: is_total_age_group
+        description: *is_total_age_group
+      - name: is_total_education
+        description: *is_total_education
+      - name: is_total_citizenship
+        description: *is_total_citizenship
+      - name: is_total_adjustment
+        description: *is_total_adjustment
+      - name: is_total_unemployment_duration
+        description: *is_total_unemployment_duration
+      - name: is_total_nace
+        description: *is_total_nace
+      - name: is_headline
+        description: *is_headline
+      - name: dataset_code
+        description: *dataset_code
+      - name: provider
+        description: *provider
+      - name: source_name
+        description: &source_name Name of the dataset in English.
+      - name: source_name_it
+        description: Name of the dataset in Italian.
+      - name: source_priority
+        description: Rank of the provider (1 ISTAT, 2 Eurostat), for information only; nothing is chosen by it.
+      - name: edition
+        description: *edition
+      - name: edition_date
+        description: *edition_date
+      - name: extracted_at
+        description: *extracted_at
 
   - name: mart_labour_rates_regional
     description: >
       ISTAT annual headline employment, unemployment, inactivity and NEET
       rates for Italy at every territorial level, by gender, from one
       dataset per indicator (TAXOCCU1_5, TAXDISOCCU1_8, TAXINATT1_5,
-      NEET1_11). One row per territory, year, indicator and gender. NUTS2
-      and NUTS3 from 2018; NEET to NUTS2 only.
+      NEET1_11). One row per territory, year, indicator and gender. The
+      first three rates start in 2015, for Italy and groups of regions only;
+      regions and provinces start in 2018, as does NEET, which stops at
+      regions. ISTAT publishes 105 provinces (Bolzano and Trento are at
+      NUTS2 only) and Mezzogiorno, not Sud and Isole.
     data_tests:
       - unique_combination:
           arguments:
@@ -109,6 +287,24 @@ models:
           arguments:
             min_rows: 9400
     columns:
+      - name: year
+        description: *year
+      - name: nuts_code
+        description: NUTS code; key to dim_geography.
+      - name: nuts_level
+        description: *nuts_level
+      - name: nuts_name_it
+        description: *nuts_name_it
+      - name: nuts_name_en
+        description: *nuts_name_en
+      - name: region_code
+        description: *region_code
+      - name: region_name
+        description: *region_name
+      - name: macro_area
+        description: *macro_area
+      - name: is_aggregate
+        description: *is_aggregate
       - name: gender
         description: T (total), M or F. Filter on T for the overall rate.
         data_tests:
@@ -116,7 +312,20 @@ models:
               arguments: {values: ['T', 'M', 'F']}
           - contains_values:
               arguments: {values: ['T', 'M', 'F']}
+      - name: gender_label_it
+        description: *gender_label_it
+      - name: gender_label_en
+        description: *gender_label_en
+      - name: age_group
+        description: >
+          The indicator's headline band: Y15-64 for employment and
+          inactivity, Y15-74 for unemployment, Y15-29 for NEET.
+      - name: age_group_label_it
+        description: *age_group_label_it
+      - name: age_group_label_en
+        description: *age_group_label_en
       - name: indicator_code
+        description: Which of the four rates; key to dim_indicator. They have different bases, so never combine them.
         data_tests:
           - accepted_values:
               arguments:
@@ -126,5 +335,20 @@ models:
               arguments:
                 values: ['employment_rate', 'unemployment_rate',
                          'inactivity_rate', 'neet_rate']
+      - name: indicator_label_it
+        description: *indicator_label_it
+      - name: indicator_label_en
+        description: *indicator_label_en
       - name: value
+        description: The rate, 0 to 100. Never summed or averaged across territories or years.
         data_tests: [not_null]
+      - name: unit
+        description: Always percentage.
+      - name: status
+        description: ISTAT's observation status, explained in status_legend. NULL on every row in December 2026.
+      - name: dataset_code
+        description: *dataset_code
+      - name: source_name
+        description: *source_name
+      - name: extracted_at
+        description: *extracted_at
