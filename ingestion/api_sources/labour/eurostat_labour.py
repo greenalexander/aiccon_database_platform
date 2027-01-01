@@ -1,5 +1,5 @@
 """
-ingestion/api_sources/labour/eurostat.py
+ingestion/api_sources/labour/eurostat_labour.py
 
 Fetches labour market data from the Eurostat SDMX-JSON API.
 
@@ -18,8 +18,8 @@ Datasets fetched:
 
   Regional employment rates (NUTS2)
     - lfst_r_lfe2emprtn  : Employment rate by sex, educational attainment
-                           and citizenship (NUTS2). Age dimension omitted to
-                           keep response size manageable.
+                           and citizenship (NUTS2). Age is not filtered;
+                           four age bands come back.
 
 Geography strategy
     All four datasets cover NUTS0 (national totals) for all available
@@ -33,10 +33,10 @@ Eurostat API reference:
 
 Output:
     One parquet file per dataset written to:
-    {SHAREPOINT_ROOT}/aiccon-data/raw/labour/
+    GCS: aiccon-data/raw/labour/
 
 Run directly to fetch all configured datasets:
-    python -m ingestion.api_sources.labour.eurostat
+    python -m ingestion.api_sources.labour.eurostat_labour
 """
 
 from __future__ import annotations
@@ -127,19 +127,6 @@ TIME_START   = 2021
 SINCE_PERIOD = [str(TIME_START)]
 
 # ── Geography filter ──────────────────────────────────────────────────────────
-# Italy NUTS2 region codes (21 regions + autonomous provinces).
-# Sub-national data is only fetched for Italy; all other countries are
-# represented by their NUTS0 national total only.
-# These are the NUTS 2021 codes; kept here for use in post-fetch filtering.
-ITALY_NUTS2 = [
-    "ITC1", "ITC2", "ITC3", "ITC4",          # Nord-ovest
-    "ITD1", "ITD2", "ITD3", "ITD4", "ITD5",  # Nord-est
-    "ITE1", "ITE2", "ITE3", "ITE4",          # Centro
-    "ITF1", "ITF2", "ITF3", "ITF4",
-    "ITF5", "ITF6",                           # Sud
-    "ITG1", "ITG2",                           # Isole
-]
-
 
 def filter_geo(df: pd.DataFrame) -> pd.DataFrame:
     """
@@ -604,18 +591,16 @@ def fetch_employment_rate_by_education_citizenship(session, config: dict) -> pd.
     lfst_r_lfe2emprtn — Employment rate by sex, education and citizenship (NUTS2).
 
     Annual employment rate (%) broken down by sex, ISCED 2011 educational
-    attainment level and citizenship status. The ``age`` dimension is
-    intentionally omitted: including it would multiply the row count ~6×
-    without adding meaningful value for the dashboard's comparative use case.
+    attainment level and citizenship status. Age is not filtered, and the
+    API then returns every band it publishes, not one aggregate: Y15-64,
+    Y20-64, Y25-54 and Y55-64 in December 2026.
     Non-Italian sub-national rows are dropped post-fetch via ``filter_geo()``.
 
     Pagination is on ``isced11`` (4 values). Each request covers all
     geographies × all citizenship × all sex values for one education level.
 
-    Dimensions : unit(PC), sex, isced11, citizen, geo, time.
-                 (age is not filtered — omitting it from the request means
-                 the API returns the total/default age aggregate.)
-    Unit       : PC — percentage of population in working-age group.
+    Dimensions : unit(PC), sex, age (not filtered), isced11, citizen, geo, time.
+    Unit       : PC — percentage of the population of the same age.
     Geography  : NUTS0 all countries + NUTS2 Italy only.
     Coverage   : 2021 onwards.
 
@@ -633,7 +618,7 @@ def fetch_employment_rate_by_education_citizenship(session, config: dict) -> pd.
     TOTAL : All citizenships combined
     """
     dataset_code = "lfst_r_lfe2emprtn"
-    logger.info(f"Fetching {dataset_code} (paginating by ISCED level, age omitted)")
+    logger.info(f"Fetching {dataset_code} (paginating by ISCED level, age not filtered)")
 
     df = fetch_dataset_paginated(
         session,
@@ -643,7 +628,7 @@ def fetch_employment_rate_by_education_citizenship(session, config: dict) -> pd.
             "citizen": CITIZEN_CODES,
             "unit":    ["PC"],
             "sex":     SEX_CODES,
-            # age intentionally omitted — API returns total age aggregate
+            # age not filtered: every band Eurostat publishes comes back
             "sinceTimePeriod": SINCE_PERIOD,
         },
         paginate_on="isced11",
@@ -660,13 +645,13 @@ def fetch_employment_rate_by_education_citizenship(session, config: dict) -> pd.
     df.attrs["dataset_code"]       = dataset_code
     df.attrs["description"]        = (
         "Employment rate (%) by sex, educational attainment and citizenship — "
-        "NUTS0 all countries, NUTS2 Italy only (age: total)"
+        "NUTS0 all countries, NUTS2 Italy only, by age band"
     )
     df.attrs["geo_note"]           = "NUTS0 (all) + NUTS2 Italy only"
-    df.attrs["unit"]               = "% of population in working-age group"
+    df.attrs["unit"]               = "% of population of the same age"
     df.attrs["age_note"]           = (
-        "Age dimension not filtered; API returns the default aggregate "
-        "(typically Y20-64 or total working-age population depending on geo)."
+        "Age dimension not filtered: every age band Eurostat publishes is "
+        "returned (Y15-64, Y20-64, Y25-54 and Y55-64 in December 2026)."
     )
     df.attrs["isced11_labels"]     = {
         "ED0-2": "Less than primary / primary / lower secondary",
