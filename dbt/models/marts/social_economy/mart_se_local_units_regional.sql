@@ -8,7 +8,7 @@
 -- aggregate. Never sum across territorial levels (Italy, its NUTS1 areas
 -- and its regions are all here). Other countries' national rows stay in
 -- fact_social_economy.
--- Coverage (December 2026 build): 2021 to 2023.
+-- Coverage (December 2026 build): 2021 to 2024.
 
 with fact as (
 

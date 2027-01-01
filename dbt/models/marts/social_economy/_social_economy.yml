@@ -1,3 +1,6 @@
+# A description shared by several tables is written once: &name marks the
+# text and *name repeats it (YAML anchors, within this file only).
+
 models:
   - name: fact_social_economy
     description: >
@@ -9,8 +12,11 @@ models:
       since the merge fix (December 2026). Annual. Joins to dim_source on
       dataset_code, dim_indicator on indicator_code, dim_time on
       period_code and dim_geography on nuts_code. Every breakdown is
-      harmonised and flagged with is_total; rates and shares must not be
-      summed across breakdowns. lfsa_egan22d is in fact_labour only.
+      harmonised and flagged with is_total: the survey breakdowns
+      (volunteering_form to personal_impact) keep ISTAT's codes, with
+      totals as TOTAL, and their labels and parent codes are in
+      int_breakdown_labels. Rates and shares must not be summed across
+      breakdowns. lfsa_egan22d is in fact_labour only.
     data_tests:
       - unique_combination:
           arguments:
@@ -40,7 +46,7 @@ models:
 
     columns:
       - name: dataset_code
-        description: Dataset code as the provider writes it; key to dim_source.
+        description: &dataset_code Dataset code as the provider writes it; key to dim_source.
         data_tests: [not_null]
       - name: provider
         description: istat or eurostat.
@@ -68,42 +74,139 @@ models:
         data_tests: [not_null]
       - name: nace_code
         description: >
-          NACE Rev. 2 code (O-U for employment, divisions for local units);
-          NULL for the ISTAT surveys.
+          NACE Rev. 2 code: O-U for employment, a division (P85, Q86, Q87,
+          Q88, S96) for local units. NULL for the ISTAT surveys.
       - name: gender
-        description: Harmonised as in fact_labour (T, M, F); NULL when the dataset has no sex breakdown.
+        description: &gender T (total), M (males) or F (females). NULL for the Eurostat datasets.
       - name: age_group
-        description: >
-          Harmonised as in fact_labour; no age band is a total. Y_GE14 and
-          Y_GE15 are the bases of the associationism and volunteering
-          surveys.
+        description: &age_group >
+          Age band; bands overlap and none counts as a total. The whole
+          survey population is Y_GE15 for volunteering and Y_GE14 for
+          associationism (Y_GE15 in AVQ_PERSONE_131). NULL for VOLON_ORG1
+          and Eurostat.
       - name: education
-        description: >
-          Harmonised as in fact_labour (ISCED groups, TOTAL); ED0-1 and ED2
-          are nested in ED0-2.
+        description: &education >
+          ISCED groups ED0-1, ED2, ED3_4 and ED5-8, or TOTAL; categories in
+          VOLON1_4 and AVQ_PERSONE_130 only. ISTAT's own codes are matched
+          to these groups by their description. NULL for VOLON_ORG1 and
+          Eurostat.
       - name: volunteering_form
+        description: &volunteering_form >
+          DIRVOL (direct), ORGVOL (through a group or organisation) or
+          TOTAL. VOLON1 only, NULL elsewhere. One person can do both, so the
+          two do not add up to the total.
+      - name: activity_type
+        description: &activity_type >
+          What volunteers do, classified as an occupation group: categories
+          in VOLON1_2, TOTAL in the rest of VOLON1, NULL elsewhere.
+      - name: years_active
+        description: &years_active >
+          How long the person has volunteered: categories in VOLON1_3, TOTAL
+          in the rest of VOLON1, NULL elsewhere.
+      - name: labour_status
+        description: &labour_status >
+          Labour status: categories in VOLON1_4, TOTAL in the rest of
+          VOLON1, NULL elsewhere. 11 (not employed) contains 12 and 4 to 7.
+      - name: labour_status_b
+        description: &labour_status_b >
+          Labour status in the associationism survey: categories in
+          AVQ_PERSONE_131, TOTAL in the rest of AVQ_PERSONE, NULL elsewhere.
+          1 (employed) contains 1A to 1D.
+      - name: household_size
+        description: &household_size >
+          Members of the household, N1 to N5_GE (five or more): categories
+          in VOLON1_5, TOTAL in the rest of VOLON1, NULL elsewhere.
+      - name: econ_resources
+        description: &econ_resources >
+          Household economic resources as judged by the respondent, 1 (very
+          good) to 4 (absolutely insufficient): categories in VOLON1_5,
+          TOTAL in the rest of VOLON1, NULL elsewhere.
+      - name: municipality_type
+        description: &municipality_type >
+          Type of municipality (2 and 3 metropolitan area, 6 to 9 by number
+          of inhabitants), in VOLON1_6 and AVQ_PERSONE_132. ISTAT has no
+          total code, so NULL is the total.
+      - name: multi_membership
+        description: &multi_membership >
+          Membership of several organisations. VOLON_ORG1 publishes the
+          total only, so TOTAL there and NULL elsewhere.
+      - name: org_sector
+        description: &org_sector >
+          Main sector of the organisation, 1 to 12: categories in
+          VOLON_ORG1_1, TOTAL in the rest of VOLON_ORG1, NULL elsewhere. 1
+          contains 1_CULREC and 1_SPORT.
+      - name: org_type
+        description: &org_type >
+          Type of organisation: categories in VOLON_ORG1_2, TOTAL in the
+          rest of VOLON_ORG1, NULL elsewhere.
+      - name: motivation
+        description: &motivation >
+          Reason for volunteering, several answers allowed: categories in
+          VOLON_ORG1_3, TOTAL in the rest of VOLON_ORG1, NULL elsewhere.
+      - name: personal_impact
+        description: &personal_impact >
+          What volunteering changed for the person, several answers allowed:
+          categories in VOLON_ORG1_4, TOTAL in the rest of VOLON_ORG1, NULL
+          elsewhere. NA is a code (more disadvantages than advantages), not
+          a missing value.
+      - name: is_total_gender
+        description: &is_total_gender True when gender is T or NULL.
+      - name: is_total_age_group
         description: >
-          Survey breakdowns (volunteering_form to personal_impact): ISTAT's
-          codes, totals as TOTAL; labels and parent codes in
-          int_breakdown_labels. municipality_type has no total code: NULL is
-          the total.
+          True only where age_group is NULL (VOLON_ORG1 and Eurostat),
+          because no age band counts as a total.
+      - name: is_total_education
+        description: &is_total_education True when education is TOTAL or NULL.
+      - name: is_total_volunteering_form
+        description: &is_total_volunteering_form True when volunteering_form is TOTAL or NULL.
+      - name: is_total_activity_type
+        description: &is_total_activity_type True when activity_type is TOTAL or NULL.
+      - name: is_total_years_active
+        description: &is_total_years_active True when years_active is TOTAL or NULL.
+      - name: is_total_labour_status
+        description: &is_total_labour_status True when labour_status is TOTAL or NULL.
+      - name: is_total_labour_status_b
+        description: &is_total_labour_status_b True when labour_status_b is TOTAL or NULL.
+      - name: is_total_household_size
+        description: &is_total_household_size True when household_size is TOTAL or NULL.
+      - name: is_total_econ_resources
+        description: &is_total_econ_resources True when econ_resources is TOTAL or NULL.
+      - name: is_total_municipality_type
+        description: &is_total_municipality_type True when municipality_type is NULL.
+      - name: is_total_multi_membership
+        description: &is_total_multi_membership True on every row.
+      - name: is_total_org_sector
+        description: &is_total_org_sector True when org_sector is TOTAL or NULL.
+      - name: is_total_org_type
+        description: &is_total_org_type True when org_type is TOTAL or NULL.
+      - name: is_total_motivation
+        description: &is_total_motivation True when motivation is TOTAL or NULL.
+      - name: is_total_personal_impact
+        description: &is_total_personal_impact True when personal_impact is TOTAL or NULL.
+      - name: is_total_nace
+        description: >
+          True when nace_code is NULL. False on every Eurostat row, because
+          neither dataset is loaded with a total across activities.
       - name: value
+        description: The figure, in the unit given by unit.
         data_tests: [not_null]
       - name: status
         description: >
           Observation status as the provider writes it (Eurostat p
-          provisional, b break in series, e estimated; ISTAT none in December
-          2026). NULL for a normal value. The status_flags seed explains
-          each code.
+          provisional, b break in series, e estimated; ISTAT none in
+          December 2026). NULL for a normal value. The status_flags seed
+          explains each code.
       - name: extracted_at
-        description: When the observation was extracted from the provider's API.
+        description: &extracted_at When the observation was extracted from the provider's API.
         data_tests: [not_null]
 
   - name: mart_se_employment_eu
     description: >
       Employment in NACE O-U by country and year, thousands of persons,
       Eurostat nama_10r_3empers for every country including Italy. National
-      figures only; 2021 to 2024. One row per country and year.
+      figures only. One row per country and year, 2021 to 2024, 30
+      countries in December 2026 but not all in every year, so there is no
+      EU total and a sum over countries is not comparable between years.
     data_tests:
       - unique_combination:
           arguments:
@@ -115,53 +218,133 @@ models:
           arguments:
             min_rows: 98
     columns:
+      - name: year
+        description: &year Calendar year.
+        data_tests: [not_null]
       - name: country_code
+        description: Two-letter country code as Eurostat writes it (EL for Greece).
         data_tests:
           - not_null
           - contains_values:
               arguments: {values: ['IT']}
+      - name: country_name_it
+        description: Name of the country in Italian.
       - name: country_name_en
+        description: Name of the country in English.
         data_tests: [not_null]
       - name: is_eu27
+        description: Member of the EU since February 2020 (27 countries).
         data_tests: [not_null]
       - name: nace_code
+        description: >
+          Always O-U: public administration, education, health and other
+          services. Wider than the social economy, so context for it, not a
+          measure of it.
         data_tests:
           - accepted_values:
               arguments: {values: ['O-U']}
-      - name: year
-        data_tests: [not_null]
+      - name: nace_label_it
+        description: &nace_label_it Italian label of nace_code.
+      - name: nace_label_en
+        description: &nace_label_en English label of nace_code.
+      - name: indicator_code
+        description: &indicator_code Key to dim_indicator; one value in this mart.
+      - name: indicator_label_it
+        description: &indicator_label_it Italian label of the indicator.
+      - name: indicator_label_en
+        description: &indicator_label_en English label of the indicator.
       - name: value
+        description: Employed persons, thousands.
         data_tests: [not_null]
+      - name: unit
+        description: Always thousands_persons.
+      - name: status
+        description: >
+          Eurostat's observation flag, for example p (provisional). NULL for
+          a normal value. Explained in status_legend.
+      - name: dataset_code
+        description: Always nama_10r_3empers; key to dim_source.
+      - name: source_name
+        description: &source_name Name of the dataset in English.
+      - name: extracted_at
+        description: *extracted_at
 
   - name: mart_se_local_units_regional
     description: >
       Local units in Italy by NACE division (P85, Q86, Q87, Q88, S96), at
       national, NUTS1 and NUTS2 level, Eurostat sbs_r_nuts2021, 2021 to
-      2023. One row per territory, year and division. No total across
-      divisions; never sum across territorial levels.
+      2024 (December 2026). One row per territory, year and division. No
+      total across divisions; never sum across territorial levels.
     data_tests:
       - unique_combination:
           arguments:
             columns: [nuts_code, year, nace_code]
-      # About 90% of 405 rows (21 December 2026).
+      # About 90% of the 405 rows of 21 December 2026, before 2024 was
+      # added. The mart now has 540, so the floor is low: losing a whole
+      # year (135 rows) would pass. To be raised.
       - min_row_count:
           arguments:
             min_rows: 365
     columns:
+      - name: year
+        description: *year
+        data_tests: [not_null]
+      - name: nuts_code
+        description: NUTS code; key to dim_geography.
       - name: nuts_level
+        description: 0 Italy, 1 group of regions, 2 region or autonomous province.
         data_tests:
           - not_null
           - accepted_values:
               arguments: {values: [0, 1, 2], quote: false}
+      - name: nuts_name_it
+        description: &nuts_name_it Name of the territory in Italian.
+      - name: nuts_name_en
+        description: &nuts_name_en Name of the territory in English.
+      - name: region_code
+        description: &region_code NUTS2 code of the region; NULL for Italy and groups of regions.
+      - name: region_name
+        description: &region_name Italian name of the region in region_code.
+      - name: macro_area
+        description: &macro_area >
+          Nord-Ovest, Nord-Est, Centro, Sud or Isole; Nord and Mezzogiorno
+          on aggregates of those names. NULL for Italy.
       - name: nace_code
+        description: >
+          P85 education, Q86 health, Q87 residential care, Q88 social work
+          without accommodation, S96 other personal services. S94
+          (membership organisations) is not in the dataset.
         data_tests:
           - contains_values:
               arguments:
                 values: ['P85', 'Q86', 'Q87', 'Q88', 'S96']
-      - name: year
-        data_tests: [not_null]
+      - name: nace_label_it
+        description: *nace_label_it
+      - name: nace_label_en
+        description: *nace_label_en
+      - name: indicator_code
+        description: *indicator_code
+      - name: indicator_label_it
+        description: *indicator_label_it
+      - name: indicator_label_en
+        description: *indicator_label_en
       - name: value
+        description: >
+          Number of local units. The dataset has no legal form, so
+          third-sector organisations cannot be singled out.
         data_tests: [not_null]
+      - name: unit
+        description: Always count.
+      - name: status
+        description: >
+          Eurostat's observation flag, for example b (break in series) or e
+          (estimated). NULL for a normal value. Explained in status_legend.
+      - name: dataset_code
+        description: Always sbs_r_nuts2021; key to dim_source.
+      - name: source_name
+        description: *source_name
+      - name: extracted_at
+        description: *extracted_at
 
   - name: mart_se_volunteering
     description: >
@@ -232,39 +415,75 @@ models:
           - contains_values:
               arguments: {values: ['2013', '2023']}
       - name: nuts_code
-        description: Key to dim_geography. Rows by municipality type have Italy as their territory (D5).
+        description: &nuts_code >
+          Key to dim_geography. Rows by municipality type have Italy as
+          their territory (D5).
         data_tests: [not_null]
+      - name: nuts_level
+        description: &nuts_level >
+          0 Italy, 1 group of regions, 2 region or autonomous province. NULL
+          for the aggregates (is_aggregate).
+      - name: nuts_name_it
+        description: *nuts_name_it
       - name: nuts_name_en
+        description: *nuts_name_en
         data_tests: [not_null]
+      - name: region_code
+        description: *region_code
+      - name: region_name
+        description: *region_name
+      - name: macro_area
+        description: *macro_area
+      - name: is_aggregate
+        description: &is_aggregate >
+          True for aggregates whose code joins two others with a semicolon
+          (Nord, Mezzogiorno, Trentino-Alto Adige), which overlap them.
       - name: volunteers_thousands
         description: >
           Volunteers aged 15 and over, thousands. Published for direct and
           organised volunteering only, never for the TOTAL form; the two
           must not be added, as one person can do both (rates in 2023: 4.9
           and 6.2, total 9.1).
+      - name: volunteers_thousands_status
+        description: &measure_status >
+          Observation status of the column with the same name, explained in
+          status_legend. NULL on every row in December 2026.
       - name: volunteers_rate_pct
         description: Volunteers per 100 people aged 15 and over with the same characteristics.
+      - name: volunteers_rate_pct_status
+        description: *measure_status
       - name: volunteers_share_pct
         description: >
           Share of all volunteers with the same form and sex: the categories
           of activity_type (VOLON1_2) and years_active (VOLON1_3) only.
+      - name: volunteers_share_pct_status
+        description: *measure_status
       - name: hours_total_thousands_4w
         description: >
-          Hours volunteered in the past four weeks, thousands. ISTAT gives no
-          multiplier; thousands confirmed by Alexander (P3).
+          Hours volunteered in the past four weeks, thousands. ISTAT gives
+          no multiplier; thousands confirmed by Alexander (P3).
+      - name: hours_total_thousands_4w_status
+        description: *measure_status
       - name: hours_average_4w
         description: Hours per volunteer in the past four weeks. An average, never summed.
+      - name: hours_average_4w_status
+        description: *measure_status
       - name: org_volunteers_thousands
         description: >
-          Volunteers through a group or organisation, thousands (VOLON_ORG1).
-          Its totals can differ slightly from ORGVOL in volunteers_thousands.
+          Volunteers through a group or organisation, thousands
+          (VOLON_ORG1). Its totals can differ slightly from ORGVOL in
+          volunteers_thousands.
+      - name: org_volunteers_thousands_status
+        description: *measure_status
       - name: org_volunteers_share_pct
         description: >
           Share of volunteers through a group or organisation (VOLON_ORG1).
           Another base than the other percentages. By motivation and impact
           it adds to more than 100.
+      - name: org_volunteers_share_pct_status
+        description: *measure_status
       - name: is_main_row
-        description: >
+        description: &is_main_row >
           True on one row per distinct cell (the lowest dataset code among
           those that publish it), false on its repeats.
         data_tests: [not_null]
@@ -282,6 +501,132 @@ models:
       - name: is_all_ages
         description: Age 15 and over; true for VOLON_ORG1, which has no age.
         data_tests: [not_null]
+      - name: gender
+        description: *gender
+      - name: gender_label_it
+        description: &gender_label_it Italian label of gender.
+      - name: gender_label_en
+        description: &gender_label_en English label of gender.
+      - name: is_total_gender
+        description: *is_total_gender
+      - name: age_group
+        description: *age_group
+      - name: age_group_label_it
+        description: &age_group_label_it Italian label of age_group.
+      - name: age_group_label_en
+        description: &age_group_label_en English label of age_group.
+      - name: education
+        description: *education
+      - name: education_label_it
+        description: &education_label_it Italian label of education.
+      - name: education_label_en
+        description: &education_label_en English label of education.
+      - name: is_total_education
+        description: *is_total_education
+      - name: volunteering_form
+        description: *volunteering_form
+      - name: volunteering_form_label_it
+        description: Italian label of volunteering_form.
+      - name: volunteering_form_label_en
+        description: English label of volunteering_form.
+      - name: is_total_volunteering_form
+        description: *is_total_volunteering_form
+      - name: activity_type
+        description: *activity_type
+      - name: activity_type_label_it
+        description: Italian label of activity_type.
+      - name: activity_type_label_en
+        description: English label of activity_type.
+      - name: is_total_activity_type
+        description: *is_total_activity_type
+      - name: years_active
+        description: *years_active
+      - name: years_active_label_it
+        description: Italian label of years_active.
+      - name: years_active_label_en
+        description: English label of years_active.
+      - name: is_total_years_active
+        description: *is_total_years_active
+      - name: labour_status
+        description: *labour_status
+      - name: labour_status_label_it
+        description: Italian label of labour_status.
+      - name: labour_status_label_en
+        description: English label of labour_status.
+      - name: is_total_labour_status
+        description: *is_total_labour_status
+      - name: household_size
+        description: *household_size
+      - name: household_size_label_it
+        description: Italian label of household_size.
+      - name: household_size_label_en
+        description: English label of household_size.
+      - name: is_total_household_size
+        description: *is_total_household_size
+      - name: econ_resources
+        description: *econ_resources
+      - name: econ_resources_label_it
+        description: Italian label of econ_resources.
+      - name: econ_resources_label_en
+        description: English label of econ_resources.
+      - name: is_total_econ_resources
+        description: *is_total_econ_resources
+      - name: municipality_type
+        description: *municipality_type
+      - name: municipality_type_label_it
+        description: &municipality_type_label_it Italian label of municipality_type.
+      - name: municipality_type_label_en
+        description: &municipality_type_label_en English label of municipality_type.
+      - name: is_total_municipality_type
+        description: *is_total_municipality_type
+      - name: multi_membership
+        description: *multi_membership
+      - name: multi_membership_label_it
+        description: Italian label of multi_membership.
+      - name: multi_membership_label_en
+        description: English label of multi_membership.
+      - name: is_total_multi_membership
+        description: *is_total_multi_membership
+      - name: org_sector
+        description: *org_sector
+      - name: org_sector_label_it
+        description: Italian label of org_sector.
+      - name: org_sector_label_en
+        description: English label of org_sector.
+      - name: is_total_org_sector
+        description: *is_total_org_sector
+      - name: org_type
+        description: *org_type
+      - name: org_type_label_it
+        description: Italian label of org_type.
+      - name: org_type_label_en
+        description: English label of org_type.
+      - name: is_total_org_type
+        description: *is_total_org_type
+      - name: motivation
+        description: *motivation
+      - name: motivation_label_it
+        description: Italian label of motivation.
+      - name: motivation_label_en
+        description: English label of motivation.
+      - name: is_total_motivation
+        description: *is_total_motivation
+      - name: personal_impact
+        description: *personal_impact
+      - name: personal_impact_label_it
+        description: Italian label of personal_impact.
+      - name: personal_impact_label_en
+        description: English label of personal_impact.
+      - name: is_total_personal_impact
+        description: *is_total_personal_impact
+      - name: dataset_code
+        description: *dataset_code
+      - name: source_name
+        description: *source_name
+      - name: source_name_it
+        description: &source_name_it Name of the dataset in Italian.
+      - name: extracted_at
+        description: &latest_extracted_at Latest extraction time of the figures in the row.
 
   - name: mart_se_association
     description: >
@@ -326,12 +671,26 @@ models:
             min_rows: 15430
     columns:
       - name: year
+        description: Calendar year of the survey.
         data_tests: [not_null]
       - name: nuts_code
-        description: Key to dim_geography. Rows by municipality type have Italy as their territory (D5).
+        description: *nuts_code
         data_tests: [not_null]
+      - name: nuts_level
+        description: *nuts_level
+      - name: nuts_name_it
+        description: *nuts_name_it
       - name: nuts_name_en
+        description: *nuts_name_en
         data_tests: [not_null]
+      - name: region_code
+        description: *region_code
+      - name: region_name
+        description: *region_name
+      - name: macro_area
+        description: *macro_area
+      - name: is_aggregate
+        description: *is_aggregate
       - name: indicator_code
         description: The activity, done in the last 12 months (D3).
         data_tests:
@@ -347,16 +706,26 @@ models:
           - contains_values:
               arguments:
                 values: *activities
+      - name: indicator_label_it
+        description: *indicator_label_it
       - name: indicator_label_en
+        description: *indicator_label_en
         data_tests: [not_null]
       - name: persons_per_100
-        description: People who did the activity, per 100 people with the same characteristics. NULL in a few cells where ISTAT gives only the thousands.
-      - name: persons_thousands
-        description: People who did the activity, thousands. NULL in a few cells where ISTAT gives only the rate.
-      - name: is_main_row
         description: >
-          True on one row per distinct cell (the lowest dataset code among
-          those that publish it), false on its repeats.
+          People who did the activity, per 100 people with the same
+          characteristics. NULL in a few cells where ISTAT gives only the
+          thousands.
+      - name: persons_per_100_status
+        description: *measure_status
+      - name: persons_thousands
+        description: >
+          People who did the activity, thousands. NULL in a few cells where
+          ISTAT gives only the rate.
+      - name: persons_thousands_status
+        description: *measure_status
+      - name: is_main_row
+        description: *is_main_row
         data_tests: [not_null]
       - name: is_nested
         description: >
@@ -375,3 +744,49 @@ models:
           The whole survey population: Y_GE14, or Y_GE15 in AVQ_PERSONE_131.
           Two different bases, so choose one age_group.
         data_tests: [not_null]
+      - name: gender
+        description: *gender
+      - name: gender_label_it
+        description: *gender_label_it
+      - name: gender_label_en
+        description: *gender_label_en
+      - name: is_total_gender
+        description: *is_total_gender
+      - name: age_group
+        description: *age_group
+      - name: age_group_label_it
+        description: *age_group_label_it
+      - name: age_group_label_en
+        description: *age_group_label_en
+      - name: education
+        description: *education
+      - name: education_label_it
+        description: *education_label_it
+      - name: education_label_en
+        description: *education_label_en
+      - name: is_total_education
+        description: *is_total_education
+      - name: labour_status_b
+        description: *labour_status_b
+      - name: labour_status_b_label_it
+        description: Italian label of labour_status_b.
+      - name: labour_status_b_label_en
+        description: English label of labour_status_b.
+      - name: is_total_labour_status_b
+        description: *is_total_labour_status_b
+      - name: municipality_type
+        description: *municipality_type
+      - name: municipality_type_label_it
+        description: *municipality_type_label_it
+      - name: municipality_type_label_en
+        description: *municipality_type_label_en
+      - name: is_total_municipality_type
+        description: *is_total_municipality_type
+      - name: dataset_code
+        description: *dataset_code
+      - name: source_name
+        description: *source_name
+      - name: source_name_it
+        description: *source_name_it
+      - name: extracted_at
+        description: *latest_extracted_at
